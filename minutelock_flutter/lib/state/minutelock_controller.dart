@@ -62,6 +62,7 @@ class MinuteLockController extends ChangeNotifier {
   String? _lockedOverlayAppId;
   String? _lastLaunchNotice;
   Timer? _launchNoticeTimer;
+  Timer? _noteSyncTimer;
   String _quickNote = 'Finish key task before checking social apps.';
   int _focusCheckIns = 2;
   bool _isAmbientFocusAudioOn = false;
@@ -248,8 +249,10 @@ class MinuteLockController extends ChangeNotifier {
 
   void updateQuickNote(String text) {
     _quickNote = text;
-    _syncRules();
-    notifyListeners();
+    _noteSyncTimer?.cancel();
+    _noteSyncTimer = Timer(const Duration(milliseconds: 350), () {
+      if (!_disposed) _syncRules();
+    });
   }
 
   void incrementFocusCheckIn() {
@@ -676,6 +679,13 @@ class MinuteLockController extends ChangeNotifier {
   }
 
   void _onTick() {
+    final prevMinute = _now.minute;
+    final prevHour = _now.hour;
+    final hadLockCountdown = _quickFocusEndsAt != null ||
+        _zenEndsAt != null ||
+        _emergencyUnlockEndsAt != null ||
+        _appLockUntil.isNotEmpty;
+
     _now = DateTime.now();
     _tickCount++;
 
@@ -700,7 +710,10 @@ class MinuteLockController extends ChangeNotifier {
       return;
     }
 
-    notifyListeners();
+    final minuteChanged = _now.minute != prevMinute || _now.hour != prevHour;
+    if (minuteChanged || hadLockCountdown) {
+      notifyListeners();
+    }
   }
 
   Future<void> _syncNativeUsageStats() async {
@@ -914,6 +927,7 @@ class MinuteLockController extends ChangeNotifier {
     _disposed = true;
     _ticker?.cancel();
     _launchNoticeTimer?.cancel();
+    _noteSyncTimer?.cancel();
     super.dispose();
   }
 }

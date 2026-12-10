@@ -222,8 +222,9 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                   children: [
                     GestureDetector(
                       onTap: controller.toggleAmbientFocusAudio,
-                      child: RotationTransition(
-                        turns: _discController,
+                      child: RepaintBoundary(
+                        child: RotationTransition(
+                          turns: _discController,
                         child: Container(
                           width: 38,
                           height: 38,
@@ -274,6 +275,7 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                               ),
                             ),
                           ),
+                        ),
                         ),
                       ),
                     ),

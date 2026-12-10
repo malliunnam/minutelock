@@ -171,7 +171,7 @@ class LauncherHomeScreen extends StatelessWidget {
                       else if (onOpenControlCenter != null)
                         LiquidGlassSurface(
                           borderRadius: 999,
-                          blurSigma: 16,
+                          enableBlur: false,
                           baseOpacity: 0.10,
                           highlightOpacity: 0.36,
                           padding: const EdgeInsets.symmetric(
@@ -445,7 +445,7 @@ class LauncherHomeScreen extends StatelessWidget {
                   onTap: onOpenDrawer,
                   child: LiquidGlassSurface(
                     borderRadius: 999,
-                    blurSigma: 18,
+                    enableBlur: false,
                     baseOpacity: 0.11,
                     highlightOpacity: 0.42,
                     padding:

@@ -155,11 +155,15 @@ class AppBadge extends StatelessWidget {
   ) {
     return ClipPath(
       clipper: ShapeBorderClipper(shape: shape),
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: _BrandIconPainter(spec: spec, fallbackLetter: _initial),
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            isComplex: true,
+            willChange: false,
+            painter: _BrandIconPainter(spec: spec, fallbackLetter: _initial),
+          ),
         ),
       ),
     );

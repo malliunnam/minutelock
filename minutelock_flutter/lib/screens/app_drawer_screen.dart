@@ -537,7 +537,7 @@ class IosAppLibraryGrid extends StatelessWidget {
           ),
           child: LiquidGlassSurface(
             borderRadius: 26,
-            blurSigma: 20,
+            enableBlur: false,
             baseOpacity: 0.11,
             highlightOpacity: 0.40,
             padding: const EdgeInsets.all(12),

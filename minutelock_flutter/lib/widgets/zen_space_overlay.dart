@@ -310,8 +310,9 @@ class _ZenSpaceOverlayState extends State<ZenSpaceOverlay>
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      AnimatedBuilder(
-                        animation: _breathController,
+                      RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _breathController,
                         builder: (context, child) {
                           final scale = 1.0 + _breathController.value * 0.14;
                           return Stack(
@@ -378,6 +379,7 @@ class _ZenSpaceOverlayState extends State<ZenSpaceOverlay>
                               ),
                             ],
                           ),
+                        ),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xl),

@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/minutelock_models.dart';
 
-/// Living multi-layer atmospheric wallpapers crafted for Liquid Glass refraction.
-class LauncherWallpaper extends StatefulWidget {
+/// Multi-layer atmospheric wallpaper cached in its own RepaintBoundary
+/// so Liquid Glass BackdropFilters never re-rasterize on every frame.
+class LauncherWallpaper extends StatelessWidget {
   const LauncherWallpaper({
     super.key,
     required this.child,
@@ -18,52 +19,21 @@ class LauncherWallpaper extends StatefulWidget {
   final bool isLockAccent;
 
   @override
-  State<LauncherWallpaper> createState() => _LauncherWallpaperState();
-}
-
-class _LauncherWallpaperState extends State<LauncherWallpaper>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ambientController;
-
-  bool get _isAutomatedTest =>
-      WidgetsBinding.instance.runtimeType.toString().contains('TestWidgets');
-
-  @override
-  void initState() {
-    super.initState();
-    _ambientController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 16),
-    );
-    if (!_isAutomatedTest) {
-      _ambientController.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _ambientController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        AnimatedBuilder(
-          animation: _ambientController,
-          builder: (context, _) {
-            return CustomPaint(
-              painter: _WallpaperPainter(
-                style: widget.style,
-                isLockAccent: widget.isLockAccent,
-                phase: _ambientController.value,
-              ),
-            );
-          },
+        RepaintBoundary(
+          child: CustomPaint(
+            isComplex: true,
+            willChange: false,
+            painter: _WallpaperPainter(
+              style: style,
+              isLockAccent: isLockAccent,
+            ),
+          ),
         ),
-        widget.child,
+        child,
       ],
     );
   }
@@ -73,12 +43,10 @@ class _WallpaperPainter extends CustomPainter {
   const _WallpaperPainter({
     required this.style,
     required this.isLockAccent,
-    required this.phase,
   });
 
   final WallpaperStyle style;
   final bool isLockAccent;
-  final double phase;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -159,10 +127,7 @@ class _WallpaperPainter extends CustomPainter {
     final c2 = isLockAccent ? const Color(0xFFFB7185) : auraTwo;
     final c3 = isLockAccent ? const Color(0xFFFB923C) : auraThree;
 
-    final driftX = math.sin(phase * math.pi) * size.width * 0.06;
-    final driftY = math.cos(phase * math.pi) * size.height * 0.04;
-
-    final p1 = Offset(size.width * 0.78 + driftX, size.height * 0.16 - driftY);
+    final p1 = Offset(size.width * 0.78, size.height * 0.16);
     final r1 = size.longestSide * 0.65;
     canvas.drawCircle(
       p1,
@@ -178,7 +143,7 @@ class _WallpaperPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: p1, radius: r1)),
     );
 
-    final p2 = Offset(size.width * 0.12 - driftX, size.height * 0.42 + driftY);
+    final p2 = Offset(size.width * 0.12, size.height * 0.42);
     final r2 = size.longestSide * 0.58;
     canvas.drawCircle(
       p2,
@@ -194,7 +159,7 @@ class _WallpaperPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: p2, radius: r2)),
     );
 
-    final p3 = Offset(size.width * 0.62 + driftX * 0.7, size.height * 0.88);
+    final p3 = Offset(size.width * 0.62, size.height * 0.88);
     final r3 = size.longestSide * 0.54;
     canvas.drawCircle(
       p3,
@@ -212,19 +177,19 @@ class _WallpaperPainter extends CustomPainter {
 
     if (style != WallpaperStyle.pureOled) {
       final path = Path()
-        ..moveTo(-size.width * 0.15, size.height * 0.56 + driftY * 0.5)
+        ..moveTo(-size.width * 0.15, size.height * 0.56)
         ..quadraticBezierTo(
           size.width * 0.42,
-          size.height * 0.22 - driftY * 0.6,
+          size.height * 0.22,
           size.width * 1.15,
-          size.height * 0.46 + driftY * 0.4,
+          size.height * 0.46,
         )
-        ..lineTo(size.width * 1.15, size.height * 0.68 + driftY * 0.4)
+        ..lineTo(size.width * 1.15, size.height * 0.68)
         ..quadraticBezierTo(
           size.width * 0.45,
-          size.height * 0.38 - driftY * 0.5,
+          size.height * 0.38,
           -size.width * 0.15,
-          size.height * 0.74 + driftY * 0.5,
+          size.height * 0.74,
         )
         ..close();
 
@@ -243,12 +208,11 @@ class _WallpaperPainter extends CustomPainter {
           ).createShader(baseRect),
       );
 
-      // Architectural horizon prism arc & subtle depth bokeh motes
       final horizonArc = Path()
         ..moveTo(-size.width * 0.1, size.height * 0.28)
         ..quadraticBezierTo(
           size.width * 0.5,
-          size.height * 0.12 + driftY * 0.4,
+          size.height * 0.12,
           size.width * 1.1,
           size.height * 0.34,
         );
@@ -271,7 +235,5 @@ class _WallpaperPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WallpaperPainter oldDelegate) =>
-      oldDelegate.style != style ||
-      oldDelegate.isLockAccent != isLockAccent ||
-      oldDelegate.phase != phase;
+      oldDelegate.style != style || oldDelegate.isLockAccent != isLockAccent;
 }

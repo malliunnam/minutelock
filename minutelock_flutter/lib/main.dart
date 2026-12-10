@@ -364,39 +364,47 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                       onPageChanged: (idx) => setState(
                                           () => _horizontalPageIndex = idx),
                                       children: [
-                                        OxygenShelfPage(
-                                          controller: _controller,
-                                          onOpenSettings: () =>
-                                              _openSettings(navContext),
-                                          onBackHome: () =>
-                                              _goToHorizontalPage(1),
+                                        RepaintBoundary(
+                                          child: OxygenShelfPage(
+                                            controller: _controller,
+                                            onOpenSettings: () =>
+                                                _openSettings(navContext),
+                                            onBackHome: () =>
+                                                _goToHorizontalPage(1),
+                                          ),
                                         ),
-                                        LauncherHomeScreen(
-                                          controller: _controller,
-                                          onOpenDrawer: () => _goToPage(1),
-                                          onOpenSettings: () =>
-                                              _openSettings(navContext),
-                                          onOpenWallpaperPicker: () =>
-                                              _showWallpaperPicker(navContext),
-                                          onJumpHorizontalPage:
-                                              _goToHorizontalPage,
-                                          onOpenControlCenter: () =>
-                                              _openControlCenter(navContext),
-                                          onOpenZenStudio: () =>
-                                              _openZenStudio(navContext),
+                                        RepaintBoundary(
+                                          child: LauncherHomeScreen(
+                                            controller: _controller,
+                                            onOpenDrawer: () => _goToPage(1),
+                                            onOpenSettings: () =>
+                                                _openSettings(navContext),
+                                            onOpenWallpaperPicker: () =>
+                                                _showWallpaperPicker(navContext),
+                                            onJumpHorizontalPage:
+                                                _goToHorizontalPage,
+                                            onOpenControlCenter: () =>
+                                                _openControlCenter(navContext),
+                                            onOpenZenStudio: () =>
+                                                _openZenStudio(navContext),
+                                          ),
                                         ),
-                                        IosAppLibraryPage(
-                                          controller: _controller,
-                                          onBackHome: () =>
-                                              _goToHorizontalPage(1),
-                                          onOpenDrawerSearch: () =>
-                                              _goToPage(1),
+                                        RepaintBoundary(
+                                          child: IosAppLibraryPage(
+                                            controller: _controller,
+                                            onBackHome: () =>
+                                                _goToHorizontalPage(1),
+                                            onOpenDrawerSearch: () =>
+                                                _goToPage(1),
+                                          ),
                                         ),
                                       ],
                                     ),
-                                    AppDrawerScreen(
-                                      controller: _controller,
-                                      onBackHome: () => _goToPage(0),
+                                    RepaintBoundary(
+                                      child: AppDrawerScreen(
+                                        controller: _controller,
+                                        onBackHome: () => _goToPage(0),
+                                      ),
                                     ),
                                   ],
                                 ),

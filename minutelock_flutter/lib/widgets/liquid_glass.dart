@@ -34,6 +34,8 @@ class LiquidGlassSurface extends StatelessWidget {
   final double? width;
   final double? height;
 
+  static const double _maxEffectiveBlur = 16.0;
+
   @override
   Widget build(BuildContext context) {
     final shape = ContinuousRectangleBorder(
@@ -60,6 +62,7 @@ class LiquidGlassSurface extends StatelessWidget {
       child: child,
     );
 
+    final effectiveBlur = blurSigma.clamp(4.0, _maxEffectiveBlur);
     final clippedGlass = ClipPath(
       clipper: ShapeBorderClipper(shape: shape),
       child: Stack(
@@ -67,7 +70,10 @@ class LiquidGlassSurface extends StatelessWidget {
         children: [
           if (enableBlur)
             BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+              filter: ImageFilter.blur(
+                sigmaX: effectiveBlur,
+                sigmaY: effectiveBlur,
+              ),
               child: innerSurface,
             )
           else
