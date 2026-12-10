@@ -254,6 +254,14 @@ void main() {
       Navigator.of(tester.element(find.text('Launcher OS Style'))).pop();
       await tester.pumpAndSettle();
 
+      // Verify Interactive Feature Guide sheet opens & explains gestures
+      await tester.tap(find.text('Guide'));
+      await tester.pumpAndSettle();
+      expect(find.text('Launcher Guide'), findsOneWidget);
+      expect(find.text('1. Three Swipeable Home Pages'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Launcher Guide'))).pop();
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('All Apps'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Library'));

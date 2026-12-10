@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/atomic_widgets_row.dart';
 import '../widgets/dynamic_fluid_island.dart';
+import '../widgets/launcher_guide_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/lock_duration_sheet.dart';
 import '../widgets/oxygen_shelf_sheet.dart';
@@ -177,7 +178,7 @@ class LauncherHomeScreen extends StatelessWidget {
                                 ),
                               ),
                             )
-                          else if (onOpenControlCenter != null)
+                          else if (onOpenControlCenter != null) ...[
                             GestureDetector(
                               onTap: onOpenControlCenter,
                               child: LiquidGlassSurface(
@@ -205,6 +206,46 @@ class LauncherHomeScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            GestureDetector(
+                              onTap: () => showLauncherGuideSheet(
+                                context,
+                                onOpenShelf: () =>
+                                    onJumpHorizontalPage?.call(0),
+                                onOpenLibrary: () =>
+                                    onJumpHorizontalPage?.call(2),
+                                onOpenDrawer: onOpenDrawer,
+                                onOpenControlCenter: onOpenControlCenter!,
+                                onOpenZenStudio: onOpenZenStudio ??
+                                    () => controller.startZenMode(25),
+                                onStartRearrange: () =>
+                                    controller.setEditHomeMode(true),
+                              ),
+                              child: LiquidGlassSurface(
+                                borderRadius: 999,
+                                blurSigma: 14,
+                                baseOpacity: 0.10,
+                                highlightOpacity: 0.36,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 4),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.help_outline_rounded,
+                                        size: 11, color: Color(0xFF6EE7B7)),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Guide',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ],
@@ -212,26 +253,40 @@ class LauncherHomeScreen extends StatelessWidget {
                 ),
                 GestureDetector(
                   onTap: () => _showQuickFocusSheet(context),
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          gaugeColor.withValues(alpha: 0.16),
-                          Colors.transparent,
-                        ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              gaugeColor.withValues(alpha: 0.18),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                        child: MiniBudgetGauge(
+                          percentRemaining: summary.percentRemaining,
+                          centerText: BudgetEngine.formatMinutesSeconds(
+                              summary.totalRemainingSeconds),
+                          subText: '${summary.percentRemaining}%',
+                          accentColor: gaugeColor,
+                          size: 62,
+                          strokeWidth: 4.5,
+                        ),
                       ),
-                    ),
-                    child: MiniBudgetGauge(
-                      percentRemaining: summary.percentRemaining,
-                      centerText: BudgetEngine.formatMinutesSeconds(
-                          summary.totalRemainingSeconds),
-                      subText: '${summary.percentRemaining}%',
-                      accentColor: gaugeColor,
-                      size: 66,
-                      strokeWidth: 4.5,
-                    ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isQuickFocusActive ? 'Locked' : 'Tap: Focus',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.68),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -392,9 +447,9 @@ class LauncherHomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Shelf',
+                          '← Shelf',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.55),
+                            color: Colors.white.withValues(alpha: 0.80),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -441,9 +496,9 @@ class LauncherHomeScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         Text(
-                          'Library',
+                          'Library →',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.55),
+                            color: Colors.white.withValues(alpha: 0.80),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                           ),

@@ -226,20 +226,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: AppSpacing.xl),
           const _FeaturePoint(
             icon: Icons.home_outlined,
-            title: 'Distraction-Free Launcher',
-            subtitle: 'Clean icon grid, frosted dock, and swipe-up app drawer.',
+            title: '3-Screen Hybrid Launcher',
+            subtitle:
+                'Swipe Right for OxygenOS Shelf, Left for iOS App Library, Up for A–Z Drawer.',
           ),
           const SizedBox(height: AppSpacing.md),
           const _FeaturePoint(
             icon: Icons.timer_outlined,
-            title: 'Shared Daily Budgets',
-            subtitle: 'Set one daily limit across Instagram, YouTube, and X.',
+            title: 'Zero-Bypass Time Locks',
+            subtitle:
+                'Set shared daily limits or tap any app to strictly lock it until 00:00.',
           ),
           const SizedBox(height: AppSpacing.md),
           const _FeaturePoint(
-            icon: Icons.lock_outline_rounded,
-            title: 'Zero-Bypass Iron Lock',
-            subtitle: 'Once an app locks, it stays locked until 00:00 expires.',
+            icon: Icons.call_outlined,
+            title: 'Calls & Messages Always Safe',
+            subtitle:
+                'Phone calls and text messages stay unlocked in every focus or Zen mode.',
           ),
         ],
       ),
