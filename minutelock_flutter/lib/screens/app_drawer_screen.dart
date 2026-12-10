@@ -40,39 +40,69 @@ class IosAppLibraryPage extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GestureDetector(
-                onTap: onBackHome,
-                child: Row(
-                  children: [
-                    Icon(Icons.arrow_back_ios_new_rounded,
-                        size: 16, color: Colors.white.withValues(alpha: 0.72)),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'App Library',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
+              Expanded(
+                child: GestureDetector(
+                  onTap: onBackHome,
+                  child: Row(
+                    children: [
+                      LiquidGlassSurface(
+                        borderRadius: 999,
+                        enableBlur: false,
+                        baseOpacity: 0.10,
+                        highlightOpacity: 0.34,
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 14,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'App Library',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            Text(
+                              '4 Collections • ${allApps.length} Apps',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: onOpenDrawerSearch,
                 child: LiquidGlassSurface(
                   borderRadius: 999,
-                  blurSigma: 16,
-                  baseOpacity: 0.10,
-                  highlightOpacity: 0.34,
+                  enableBlur: false,
+                  baseOpacity: 0.11,
+                  highlightOpacity: 0.36,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.search_rounded, size: 14, color: Colors.white),
-                      SizedBox(width: 4),
+                      SizedBox(width: 5),
                       Text(
                         'Search',
                         style: TextStyle(
@@ -282,40 +312,57 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    _ModePill(
-                      label: 'Grid',
-                      selected:
-                          controller.drawerViewMode == DrawerViewMode.grid,
-                      onTap: () =>
-                          controller.setDrawerViewMode(DrawerViewMode.grid),
-                    ),
-                    const SizedBox(width: 6),
-                    _ModePill(
-                      label: 'Library',
-                      selected:
-                          controller.drawerViewMode == DrawerViewMode.library,
-                      onTap: () =>
-                          controller.setDrawerViewMode(DrawerViewMode.library),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    for (final entry in const [
-                      (_DrawerFilter.all, 'All'),
-                      (_DrawerFilter.locked, 'Locked'),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: _ModePill(
-                          label: entry.$2,
-                          selected: _filter == entry.$1,
-                          onTap: () => setState(() => _filter = entry.$1),
-                        ),
+                LiquidGlassSurface(
+                  borderRadius: 999,
+                  enableBlur: false,
+                  baseOpacity: 0.08,
+                  highlightOpacity: 0.32,
+                  padding: const EdgeInsets.all(3),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ModePill(
+                        label: 'Grid',
+                        selected:
+                            controller.drawerViewMode == DrawerViewMode.grid,
+                        onTap: () =>
+                            controller.setDrawerViewMode(DrawerViewMode.grid),
                       ),
-                  ],
+                      const SizedBox(width: 4),
+                      _ModePill(
+                        label: 'Library',
+                        selected:
+                            controller.drawerViewMode == DrawerViewMode.library,
+                        onTap: () =>
+                            controller.setDrawerViewMode(DrawerViewMode.library),
+                      ),
+                    ],
+                  ),
+                ),
+                LiquidGlassSurface(
+                  borderRadius: 999,
+                  enableBlur: false,
+                  baseOpacity: 0.08,
+                  highlightOpacity: 0.32,
+                  padding: const EdgeInsets.all(3),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final entry in const [
+                        (_DrawerFilter.all, 'All'),
+                        (_DrawerFilter.locked, 'Locked'),
+                      ])
+                        Padding(
+                          padding: EdgeInsets.only(
+                              left: entry.$1 == _DrawerFilter.locked ? 4 : 0),
+                          child: _ModePill(
+                            label: entry.$2,
+                            selected: _filter == entry.$1,
+                            onTap: () => setState(() => _filter = entry.$1),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -330,9 +377,9 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
               padding: const EdgeInsets.only(right: AppSpacing.sm),
               child: LiquidGlassSurface(
                 borderRadius: 22,
-                blurSigma: 18,
-                baseOpacity: 0.08,
-                highlightOpacity: 0.32,
+                enableBlur: false,
+                baseOpacity: 0.09,
+                highlightOpacity: 0.34,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 child: Row(
@@ -528,6 +575,7 @@ class IosAppLibraryGrid extends StatelessWidget {
         final list = entry.value;
         final largeApps = list.take(3).toList();
         final overflowApps = list.skip(3).take(4).toList();
+        final accent = _categoryAccent(entry.key);
 
         return GestureDetector(
           onTap: () => _showLibraryCategorySheet(
@@ -540,6 +588,7 @@ class IosAppLibraryGrid extends StatelessWidget {
             enableBlur: false,
             baseOpacity: 0.11,
             highlightOpacity: 0.40,
+            accentGlowColor: accent,
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -563,6 +612,9 @@ class IosAppLibraryGrid extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.10),
+                            ),
                           ),
                           child: GridView.count(
                             physics: const NeverScrollableScrollPhysics(),
@@ -584,16 +636,42 @@ class IosAppLibraryGrid extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  entry.key.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.90),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        entry.key.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        '${list.length}',
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -602,6 +680,14 @@ class IosAppLibraryGrid extends StatelessWidget {
       },
     );
   }
+
+  static Color _categoryAccent(AppLibraryCategory category) =>
+      switch (category) {
+        AppLibraryCategory.socialAndVideo => AppColors.crimson,
+        AppLibraryCategory.essentials => AppColors.emerald,
+        AppLibraryCategory.productivity => const Color(0xFF38BDF8),
+        AppLibraryCategory.mediaAndWeb => AppColors.amber,
+      };
 
   void _showLibraryCategorySheet(
     BuildContext context, {

@@ -7,6 +7,7 @@ import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/zen_space_overlay.dart';
 
 /// Opens OxygenOS Shelf as a blurred glass bottom sheet (from top button or sidebar).
 void showOxygenShelfSheet(
@@ -153,91 +154,129 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
               ),
             ),
           ),
+        // Top OxygenOS Shelf header
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.crimson,
-                    shape: BoxShape.circle,
+            Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: AppColors.crimson,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.crimson.withValues(alpha: 0.65),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Shelf & Scout',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
+                  const SizedBox(width: 9),
+                  const Flexible(
+                    child: Text(
+                      'Shelf & Scout',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  tooltip: 'Settings',
-                  onPressed: widget.onOpenSettings,
-                  icon: const Icon(Icons.tune_rounded,
-                      color: AppColors.textSecondary, size: 20),
-                ),
-                if (widget.showHomeBackChevron)
-                  IconButton(
-                    tooltip: 'Home Screen',
-                    onPressed: widget.onClose,
-                    icon: const Icon(Icons.arrow_forward_ios_rounded,
-                        color: AppColors.textSecondary, size: 17),
+                GestureDetector(
+                  onTap: widget.onOpenSettings,
+                  child: Tooltip(
+                    message: 'Settings',
+                    child: LiquidGlassSurface(
+                      borderRadius: 999,
+                      enableBlur: false,
+                      baseOpacity: 0.10,
+                      highlightOpacity: 0.34,
+                      padding: const EdgeInsets.all(9),
+                      child: const Icon(
+                        Icons.tune_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
                   ),
+                ),
+                if (widget.showHomeBackChevron) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: widget.onClose,
+                    child: Tooltip(
+                      message: 'Home Screen',
+                      child: LiquidGlassSurface(
+                        borderRadius: 999,
+                        enableBlur: false,
+                        baseOpacity: 0.10,
+                        highlightOpacity: 0.34,
+                        padding: const EdgeInsets.all(9),
+                        child: const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
         // OnePlus Scout Universal Search Bar
-        TextField(
-          controller: _scoutController,
-          autofocus: widget.autofocusSearch,
-          onChanged: (v) => setState(() => _query = v.trim()),
-          style: const TextStyle(color: Colors.white, fontSize: 14),
-          decoration: InputDecoration(
-            hintText: 'Scout: search apps, "zen", "notes"...',
-            hintStyle: TextStyle(
-              color: Colors.white.withValues(alpha: 0.45),
-            ),
-            prefixIcon: const Icon(Icons.search_rounded,
-                size: 18, color: AppColors.textSecondary),
-            suffixIcon: _query.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(Icons.close_rounded,
-                        size: 16, color: AppColors.textSecondary),
-                    onPressed: () {
-                      _scoutController.clear();
-                      setState(() => _query = '');
-                    },
-                  )
-                : null,
-            filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.09),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(999),
-              borderSide: BorderSide(
-                color: Colors.white.withValues(alpha: 0.14),
+        LiquidGlassSurface(
+          borderRadius: 999,
+          enableBlur: false,
+          baseOpacity: 0.10,
+          highlightOpacity: 0.36,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: TextField(
+            controller: _scoutController,
+            autofocus: widget.autofocusSearch,
+            onChanged: (v) => setState(() => _query = v.trim()),
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+            decoration: InputDecoration(
+              hintText: 'Scout: search apps, "zen", "notes"...',
+              hintStyle: TextStyle(
+                color: Colors.white.withValues(alpha: 0.45),
               ),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(999),
-              borderSide: BorderSide(
-                color: Colors.white.withValues(alpha: 0.14),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
               ),
+              suffixIcon: _query.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: () {
+                        _scoutController.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                  : null,
+              border: InputBorder.none,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
             ),
           ),
         ),
@@ -283,137 +322,289 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
 
         const SizedBox(height: 16),
 
-        // OxygenOS Shelf Card 1: Wellbeing & Time Reclaimed
-        LiquidGlassSurface(
-          borderRadius: 24,
-          enableBlur: false,
-          baseOpacity: 0.10,
-          highlightOpacity: 0.36,
-          accentGlowColor: AppColors.emerald,
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'TIME RECLAIMED',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      '4h 15m',
-                      style: TextStyle(
-                        color: AppColors.emerald,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '${c.streakDays}d streak • ${c.focusCheckIns} focus blocks',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.emerald,
-                  foregroundColor: Colors.black,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-                onPressed: () {
-                  widget.onClose();
-                  c.startZenMode(25);
+        // OxygenOS Shelf Quick Launch Actions (Calls & SMS always reachable)
+        Row(
+          children: [
+            Expanded(
+              child: _ShelfActionTile(
+                icon: Icons.spa_outlined,
+                label: 'Zen Studio',
+                accent: AppColors.emerald,
+                onTap: () {
+                  showZenSpaceStudioSheet(
+                    context,
+                    onStartZenMinutes: (mins) {
+                      widget.onClose();
+                      c.startZenMode(mins);
+                    },
+                  );
                 },
-                icon: const Icon(Icons.spa_outlined, size: 16),
-                label: const Text(
-                  'Zen 25m',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _ShelfActionTile(
+                icon: Icons.bolt_rounded,
+                label: 'Focus 25m',
+                accent: const Color(0xFF38BDF8),
+                onTap: () {
+                  widget.onClose();
+                  c.startQuickFocus(25);
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _ShelfActionTile(
+                icon: Icons.call_rounded,
+                label: 'Phone',
+                accent: AppColors.emerald,
+                onTap: () {
+                  widget.onClose();
+                  c.launchFromLauncher(
+                      c.resolveAlwaysAllowedApp(isMessages: false));
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _ShelfActionTile(
+                icon: Icons.chat_bubble_rounded,
+                label: 'SMS',
+                accent: AppColors.amber,
+                onTap: () {
+                  widget.onClose();
+                  c.launchFromLauncher(
+                      c.resolveAlwaysAllowedApp(isMessages: true));
+                },
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 14),
+
+        // OxygenOS Shelf Card 1: Wellbeing & Time Reclaimed + Budget Ring
+        Builder(
+          builder: (context) {
+            final pctRem = c.budgetSummary.percentRemaining;
+            final ringAccent =
+                pctRem < 25 ? AppColors.crimson : AppColors.emerald;
+
+            return LiquidGlassSurface(
+              borderRadius: 26,
+              enableBlur: false,
+              baseOpacity: 0.11,
+              highlightOpacity: 0.40,
+              accentGlowColor: ringAccent,
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  MiniBudgetGauge(
+                    percentRemaining: pctRem,
+                    centerText: '$pctRem%',
+                    subText: 'Left',
+                    accentColor: ringAccent,
+                    size: 62,
+                    strokeWidth: 4.5,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'TIME RECLAIMED',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        const Text(
+                          '4h 15m',
+                          style: TextStyle(
+                            color: AppColors.emerald,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        Text(
+                          '${c.streakDays}d streak • ${c.focusCheckIns} focus blocks',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.emerald,
+                      foregroundColor: Colors.black,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                    onPressed: () {
+                      widget.onClose();
+                      c.startZenMode(25);
+                    },
+                    icon: const Icon(Icons.spa_outlined, size: 15),
+                    label: const Text(
+                      'Zen 25m',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
 
         const SizedBox(height: 12),
 
         // OriginOS / OxygenOS Soundscape Card
         LiquidGlassSurface(
-          borderRadius: 24,
+          borderRadius: 26,
           enableBlur: false,
-          baseOpacity: 0.09,
-          highlightOpacity: 0.34,
+          baseOpacity: 0.10,
+          highlightOpacity: 0.36,
+          accentGlowColor: isAudio ? AppColors.emerald : null,
           padding: const EdgeInsets.all(16),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                onTap: c.toggleAmbientFocusAudio,
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isAudio
-                        ? AppColors.emerald.withValues(alpha: 0.24)
-                        : Colors.white.withValues(alpha: 0.12),
-                    border: Border.all(
-                      color: isAudio
-                          ? AppColors.emerald
-                          : Colors.white.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: Icon(
-                    isAudio ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Ambient Soundscape • ${c.ambientTrack}',
-                      style: const TextStyle(
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: c.toggleAmbientFocusAudio,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isAudio
+                            ? AppColors.emerald.withValues(alpha: 0.24)
+                            : Colors.white.withValues(alpha: 0.12),
+                        border: Border.all(
+                          color: isAudio
+                              ? AppColors.emerald
+                              : Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Icon(
+                        isAudio
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
                         color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Text(
-                      isAudio ? 'Playing calm focus audio' : 'Tap play or switch sound',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              TextButton(
-                onPressed: c.cycleAmbientTrack,
-                child: const Text(
-                  'Switch',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ambient Soundscape • ${c.ambientTrack}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isAudio
+                              ? 'Playing calm focus audio'
+                              : 'Tap play or choose sound profile',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.62),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: c.cycleAmbientTrack,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      child: const Text(
+                        'Switch',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (final track in const ['Rain', 'Lo-Fi', 'Brown'])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () {
+                          for (var i = 0;
+                              i < 3 && c.ambientTrack != track;
+                              i++) {
+                            c.cycleAmbientTrack();
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: c.ambientTrack == track
+                                ? AppColors.emerald.withValues(alpha: 0.22)
+                                : Colors.white.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: c.ambientTrack == track
+                                  ? AppColors.emerald.withValues(alpha: 0.60)
+                                  : Colors.white.withValues(alpha: 0.12),
+                            ),
+                          ),
+                          child: Text(
+                            track,
+                            style: TextStyle(
+                              color: c.ambientTrack == track
+                                  ? AppColors.emerald
+                                  : AppColors.textSecondary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
@@ -423,36 +614,64 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
 
         // OxygenOS Shelf Card 3: Quick Note Scratchpad
         LiquidGlassSurface(
-          borderRadius: 24,
+          borderRadius: 26,
           enableBlur: false,
-          baseOpacity: 0.09,
-          highlightOpacity: 0.34,
+          baseOpacity: 0.10,
+          highlightOpacity: 0.36,
+          accentGlowColor: AppColors.amber,
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: AppColors.amber,
-                      shape: BoxShape.circle,
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: AppColors.amber,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      const Text(
+                        'SHELF QUICK NOTE',
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'SHELF QUICK NOTE',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.amber.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppColors.amber.withValues(alpha: 0.32),
+                      ),
+                    ),
+                    child: const Text(
+                      'SAVED',
+                      style: TextStyle(
+                        color: AppColors.amber,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
               const SizedBox(height: 8),
               TextField(
                 controller: _noteController,
@@ -461,7 +680,7 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
-                  height: 1.4,
+                  height: 1.45,
                 ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
@@ -475,6 +694,60 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ShelfActionTile extends StatelessWidget {
+  const _ShelfActionTile({
+    required this.icon,
+    required this.label,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: LiquidGlassSurface(
+        borderRadius: 18,
+        enableBlur: false,
+        baseOpacity: 0.09,
+        highlightOpacity: 0.34,
+        accentGlowColor: accent,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: accent.withValues(alpha: 0.18),
+                border: Border.all(color: accent.withValues(alpha: 0.38)),
+              ),
+              child: Icon(icon, size: 15, color: accent),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

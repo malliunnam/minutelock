@@ -25,24 +25,11 @@ class InsightsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.md, AppSpacing.md, AppSpacing.md, 36),
       children: [
-        const Text(
-          'Insights & Native Setup',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Weekly scroll discipline and OS-level blocker bridge status.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-        ),
-        const SizedBox(height: AppSpacing.md),
         Row(
           children: [
             Expanded(
               child: _StatCard(
+                icon: Icons.local_fire_department_rounded,
                 label: 'Current Streak',
                 value: '${controller.streakDays} Days',
                 valueColor: AppColors.emerald,
@@ -51,9 +38,10 @@ class InsightsScreen extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             const Expanded(
               child: _StatCard(
+                icon: Icons.hourglass_bottom_rounded,
                 label: 'Saved This Week',
                 value: '4h 15m',
-                valueColor: AppColors.primary,
+                valueColor: Color(0xFF38BDF8),
               ),
             ),
           ],
@@ -68,17 +56,38 @@ class InsightsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Weekly Usage vs. Budget',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Weekly Usage vs. Budget',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.emerald.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      '55m goal',
+                      style: TextStyle(
+                        color: AppColors.emerald,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
               SizedBox(
-                height: 145,
+                height: 152,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -90,18 +99,21 @@ class InsightsScreen extends StatelessWidget {
                           children: [
                             Text(
                               '${day.usedMinutes}m',
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
+                              style: TextStyle(
+                                color: day.withinBudget
+                                    ? Colors.white.withValues(alpha: 0.72)
+                                    : AppColors.crimson,
                                 fontSize: 10,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Container(
-                              width: 18,
-                              height: 96,
+                              width: 20,
+                              height: 98,
                               decoration: BoxDecoration(
-                                color: AppColors.bg,
-                                borderRadius: BorderRadius.circular(6),
+                                color: Colors.white.withValues(alpha: 0.06),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               alignment: Alignment.bottomCenter,
                               child: FractionallySizedBox(
@@ -109,10 +121,29 @@ class InsightsScreen extends StatelessWidget {
                                     (day.usedMinutes / maxMinutes).clamp(0.0, 1.0),
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color: day.withinBudget
-                                        ? AppColors.emerald
-                                        : AppColors.crimson,
-                                    borderRadius: BorderRadius.circular(6),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: day.withinBudget
+                                          ? const [
+                                              Color(0xFF38BDF8),
+                                              AppColors.emerald,
+                                            ]
+                                          : const [
+                                              AppColors.crimson,
+                                              Color(0xFFFB923C),
+                                            ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(999),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: (day.withinBudget
+                                                ? AppColors.emerald
+                                                : AppColors.crimson)
+                                            .withValues(alpha: 0.35),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -157,7 +188,7 @@ class InsightsScreen extends StatelessWidget {
               Text(
                 permissions.isNativeBridgeAvailable
                     ? 'Native Flutter MethodChannel blocker module connected.'
-                    : 'Running in Dart/UI Simulation Mode (Web/Desktop). On Android/iOS, native MethodChannel bridges connect OS-level blockers.',
+                    : 'Running in Web Preview Mode. Install the Android APK for OS-level UsageStats & Accessibility blocking.',
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12,
@@ -166,6 +197,7 @@ class InsightsScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               _PermissionRow(
+                icon: Icons.home_rounded,
                 name: 'Default Android Home Launcher',
                 status: permissions.isDefaultLauncher
                     ? 'Active'
@@ -177,6 +209,7 @@ class InsightsScreen extends StatelessWidget {
                     : null,
               ),
               _PermissionRow(
+                icon: Icons.bar_chart_rounded,
                 name: 'Android UsageStatsManager',
                 status:
                     permissions.usageAccessGranted ? 'Granted' : 'Setup Ready',
@@ -187,6 +220,7 @@ class InsightsScreen extends StatelessWidget {
                     : null,
               ),
               _PermissionRow(
+                icon: Icons.layers_rounded,
                 name: 'Android Overlay Permission',
                 status: permissions.overlayGranted ? 'Granted' : 'Setup Ready',
                 granted: permissions.overlayGranted,
@@ -196,6 +230,7 @@ class InsightsScreen extends StatelessWidget {
                     : null,
               ),
               _PermissionRow(
+                icon: Icons.security_rounded,
                 name: 'Android Accessibility Service',
                 status:
                     permissions.accessibilityEnabled ? 'Active' : 'Setup Ready',
@@ -206,6 +241,7 @@ class InsightsScreen extends StatelessWidget {
                     : null,
               ),
               _PermissionRow(
+                icon: Icons.apple_rounded,
                 name: 'iOS FamilyControls / ManagedSettings',
                 status: permissions.screenTimeAuthorized
                     ? 'Authorized'
@@ -220,38 +256,47 @@ class InsightsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: controller.isAnyLockActive
+        LiquidGlassSurface(
+          borderRadius: 20,
+          enableBlur: false,
+          baseOpacity: 0.08,
+          highlightOpacity: 0.30,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: controller.isAnyLockActive
                 ? null
                 : () {
                     Navigator.of(context).pop();
                     controller.replayOnboarding();
                   },
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: AppColors.border),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ),
-            icon: Icon(
-              controller.isAnyLockActive ? Icons.lock : Icons.restart_alt_rounded,
-              size: 18,
-              color: controller.isAnyLockActive
-                  ? AppColors.textMuted
-                  : AppColors.textPrimary,
-            ),
-            label: Text(
-              controller.isAnyLockActive
-                  ? 'Onboarding Locked While Timer Active'
-                  : 'Replay Onboarding Setup',
-              style: TextStyle(
-                color: controller.isAnyLockActive
-                    ? AppColors.textMuted
-                    : AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    controller.isAnyLockActive
+                        ? Icons.lock
+                        : Icons.restart_alt_rounded,
+                    size: 18,
+                    color: controller.isAnyLockActive
+                        ? AppColors.textMuted
+                        : AppColors.textPrimary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    controller.isAnyLockActive
+                        ? 'Onboarding Locked While Timer Active'
+                        : 'Replay Onboarding Setup',
+                    style: TextStyle(
+                      color: controller.isAnyLockActive
+                          ? AppColors.textMuted
+                          : AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -263,11 +308,13 @@ class InsightsScreen extends StatelessWidget {
 
 class _StatCard extends StatelessWidget {
   const _StatCard({
+    required this.icon,
     required this.label,
     required this.value,
     required this.valueColor,
   });
 
+  final IconData icon;
   final String label;
   final String value;
   final Color valueColor;
@@ -275,25 +322,35 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LiquidGlassSurface(
-      borderRadius: 20,
+      borderRadius: 22,
       enableBlur: false,
-      baseOpacity: 0.10,
-      highlightOpacity: 0.34,
+      baseOpacity: 0.11,
+      highlightOpacity: 0.38,
       accentGlowColor: valueColor,
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          Row(
+            children: [
+              Icon(icon, size: 15, color: valueColor),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 12),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             value,
             style: TextStyle(
               color: valueColor,
-              fontSize: 22,
+              fontSize: 23,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -305,12 +362,14 @@ class _StatCard extends StatelessWidget {
 
 class _PermissionRow extends StatelessWidget {
   const _PermissionRow({
+    required this.icon,
     required this.name,
     required this.status,
     required this.granted,
     this.onTap,
   });
 
+  final IconData icon;
   final String name;
   final String status;
   final bool granted;
@@ -326,8 +385,13 @@ class _PermissionRow extends StatelessWidget {
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            Icon(
+              icon,
+              size: 16,
+              color: granted ? AppColors.emerald : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 name,
@@ -338,12 +402,20 @@ class _PermissionRow extends StatelessWidget {
                 ),
               ),
             ),
-            Text(
-              status,
-              style: TextStyle(
-                color: granted ? AppColors.emerald : AppColors.amber,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: (granted ? AppColors.emerald : AppColors.amber)
+                    .withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                status,
+                style: TextStyle(
+                  color: granted ? AppColors.emerald : AppColors.amber,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],

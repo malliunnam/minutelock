@@ -490,35 +490,66 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: AppSpacing.xs),
           Row(
             children: [
-              for (final mins in const [15, 30, 45, 60])
+              for (final preset in const [
+                (15, 'Strict'),
+                (30, 'Balanced'),
+                (45, 'Calm'),
+                (60, 'Light'),
+              ])
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(right: mins == 60 ? 0 : 8),
+                    padding: EdgeInsets.only(right: preset.$1 == 60 ? 0 : 8),
                     child: GestureDetector(
-                      onTap: () => setState(() => _dailyLimitMinutes = mins),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      onTap: () =>
+                          setState(() => _dailyLimitMinutes = preset.$1),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
                         decoration: BoxDecoration(
-                          color: _dailyLimitMinutes == mins
+                          color: _dailyLimitMinutes == preset.$1
                               ? Colors.white
-                              : Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(14),
+                              : Colors.white.withValues(alpha: 0.07),
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: _dailyLimitMinutes == mins
+                            color: _dailyLimitMinutes == preset.$1
                                 ? Colors.white
-                                : Colors.white.withValues(alpha: 0.10),
+                                : Colors.white.withValues(alpha: 0.14),
                           ),
+                          boxShadow: _dailyLimitMinutes == preset.$1
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.white.withValues(alpha: 0.22),
+                                    blurRadius: 12,
+                                  ),
+                                ]
+                              : null,
                         ),
                         alignment: Alignment.center,
-                        child: Text(
-                          '${mins}m',
-                          style: TextStyle(
-                            color: _dailyLimitMinutes == mins
-                                ? Colors.black
-                                : Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${preset.$1}m',
+                              style: TextStyle(
+                                color: _dailyLimitMinutes == preset.$1
+                                    ? Colors.black
+                                    : Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              preset.$2,
+                              style: TextStyle(
+                                color: _dailyLimitMinutes == preset.$1
+                                    ? Colors.black.withValues(alpha: 0.68)
+                                    : AppColors.textMuted,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -528,13 +559,39 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           LiquidGlassSurface(
-            borderRadius: 20,
-            blurSigma: 16,
-            baseOpacity: 0.08,
-            highlightOpacity: 0.30,
+            borderRadius: 22,
+            enableBlur: false,
+            baseOpacity: 0.09,
+            highlightOpacity: 0.34,
+            accentGlowColor: _strictEnabled ? AppColors.emerald : null,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: (_strictEnabled
+                            ? AppColors.emerald
+                            : AppColors.textSecondary)
+                        .withValues(alpha: 0.16),
+                    border: Border.all(
+                      color: (_strictEnabled
+                              ? AppColors.emerald
+                              : Colors.white)
+                          .withValues(alpha: 0.30),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.verified_user_rounded,
+                    size: 18,
+                    color: _strictEnabled
+                        ? AppColors.emerald
+                        : AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: 12),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -573,34 +630,94 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _buildPermissionsStep() {
     final permissions = widget.controller.permissions;
     final isNative = permissions.isNativeBridgeAvailable;
+    final grantedCount = (permissions.isDefaultLauncher ? 1 : 0) +
+        (permissions.accessibilityEnabled ? 1 : 0) +
+        (permissions.usageAccessGranted ? 1 : 0);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Make it unbreakable',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.6,
+          LiquidGlassSurface(
+            borderRadius: 24,
+            enableBlur: false,
+            baseOpacity: 0.10,
+            highlightOpacity: 0.36,
+            accentGlowColor:
+                grantedCount == 3 ? AppColors.emerald : AppColors.crimson,
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: (grantedCount == 3
+                            ? AppColors.emerald
+                            : AppColors.crimson)
+                        .withValues(alpha: 0.18),
+                    border: Border.all(
+                      color: (grantedCount == 3
+                              ? AppColors.emerald
+                              : AppColors.crimson)
+                          .withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.shield_rounded,
+                    size: 24,
+                    color: grantedCount == 3
+                        ? AppColors.emerald
+                        : AppColors.crimson,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Make it unbreakable',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        isNative
+                            ? '$grantedCount of 3 OS shields armed'
+                            : 'Web Preview • 1-tap shields on Android',
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             isNative
                 ? 'Enable Android Launcher & Deep Guard so locked apps cannot be bypassed.'
                 : 'Running in Web Preview mode. On Android, these 1-tap permissions enforce OS-level blocking.',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.65),
-              fontSize: 14,
+              fontSize: 13.5,
               height: 1.4,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           _PermissionCard(
+            icon: Icons.home_rounded,
             title: '1. Default Home Launcher',
             subtitle: 'Replaces your phone home screen with MinuteLock.',
             granted: permissions.isDefaultLauncher,
@@ -610,6 +727,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           _PermissionCard(
+            icon: Icons.security_rounded,
             title: '2. Accessibility Deep Guard',
             subtitle: 'Blocks opening locked apps from notifications or recents.',
             granted: permissions.accessibilityEnabled,
@@ -619,6 +737,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           _PermissionCard(
+            icon: Icons.bar_chart_rounded,
             title: '3. Usage Access',
             subtitle: 'Tracks foreground app minutes accurately.',
             granted: permissions.usageAccessGranted,
@@ -707,6 +826,7 @@ class _FeaturePoint extends StatelessWidget {
 
 class _PermissionCard extends StatelessWidget {
   const _PermissionCard({
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.granted,
@@ -714,6 +834,7 @@ class _PermissionCard extends StatelessWidget {
     required this.onTap,
   });
 
+  final IconData icon;
   final String title;
   final String subtitle;
   final bool granted;
@@ -728,17 +849,36 @@ class _PermissionCard extends StatelessWidget {
             ? 'Enable'
             : 'Preview';
     return InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(22),
       onTap: isNative ? onTap : null,
       child: LiquidGlassSurface(
-        borderRadius: 20,
-        blurSigma: 18,
-        baseOpacity: 0.08,
-        highlightOpacity: 0.34,
+        borderRadius: 22,
+        enableBlur: false,
+        baseOpacity: 0.09,
+        highlightOpacity: 0.36,
         accentGlowColor: granted ? AppColors.emerald : null,
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: (granted ? AppColors.emerald : Colors.white)
+                    .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: (granted ? AppColors.emerald : Colors.white)
+                      .withValues(alpha: 0.24),
+                ),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: granted ? AppColors.emerald : Colors.white,
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -755,7 +895,7 @@ class _PermissionCard extends StatelessWidget {
                   Text(
                     subtitle,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.60),
+                      color: Colors.white.withValues(alpha: 0.62),
                       fontSize: 12,
                     ),
                   ),
@@ -770,6 +910,11 @@ class _PermissionCard extends StatelessWidget {
                     ? AppColors.emerald.withValues(alpha: 0.18)
                     : Colors.white.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: granted
+                      ? AppColors.emerald.withValues(alpha: 0.40)
+                      : Colors.white.withValues(alpha: 0.16),
+                ),
               ),
               child: Text(
                 badgeText,
