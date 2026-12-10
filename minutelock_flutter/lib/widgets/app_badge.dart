@@ -839,19 +839,47 @@ class _GaugePainter extends CustomPainter {
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, trackPaint);
 
+    final arcRect = Rect.fromCircle(center: center, radius: radius);
+    final sweepColors = accentColor == AppColors.crimson
+        ? const [Color(0xFFF43F5E), Color(0xFFFB923C), Color(0xFFF43F5E)]
+        : const [Color(0xFF10B981), Color(0xFF38BDF8), Color(0xFF10B981)];
+
     final arcPaint = Paint()
-      ..color = accentColor
+      ..shader = SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: 1.5 * math.pi,
+        colors: sweepColors,
+        transform: const GradientRotation(-math.pi / 2),
+      ).createShader(arcRect)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
     canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
+      arcRect,
       -math.pi / 2,
       2 * math.pi * progress,
       false,
       arcPaint,
     );
+
+    if (progress > 0.02) {
+      final tipAngle = -math.pi / 2 + 2 * math.pi * progress;
+      final tip = Offset(
+        center.dx + math.cos(tipAngle) * radius,
+        center.dy + math.sin(tipAngle) * radius,
+      );
+      canvas.drawCircle(
+        tip,
+        strokeWidth * 1.15,
+        Paint()..color = sweepColors[1].withValues(alpha: 0.45),
+      );
+      canvas.drawCircle(
+        tip,
+        strokeWidth * 0.55,
+        Paint()..color = Colors.white,
+      );
+    }
   }
 
   @override

@@ -281,6 +281,14 @@ void main() {
       await tester.tap(find.text('Go Back (App Stays Locked)'));
       await tester.pumpAndSettle();
 
+      // Verify Home icons can be freely reordered (no longer stuck)
+      final initialHome = controller.homeGridApps;
+      expect(initialHome.length, greaterThanOrEqualTo(2));
+      final firstPkg = initialHome[0].packageNameAndroid;
+      final secondPkg = initialHome[1].packageNameAndroid;
+      controller.reorderHomeApps(firstPkg, secondPkg);
+      expect(controller.homeGridApps[1].packageNameAndroid, firstPkg);
+
       // Trigger Zen Space Overlay
       controller.startZenMode(25);
       await tester.pump();

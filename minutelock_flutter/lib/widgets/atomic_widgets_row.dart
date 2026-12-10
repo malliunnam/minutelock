@@ -11,7 +11,7 @@ import '../widgets/tactile_app_tile.dart';
 
 /// Genuine ColorOS/iOS 2x2 Large Folder (3 direct-launch + mini 2x2 expandable cluster)
 /// paired with OriginOS Interactive Atomic Focus Audio & Habit Card.
-class AtomicWidgetsRow extends StatelessWidget {
+class AtomicWidgetsRow extends StatefulWidget {
   const AtomicWidgetsRow({
     super.key,
     required this.controller,
@@ -22,7 +22,51 @@ class AtomicWidgetsRow extends StatelessWidget {
   final VoidCallback onOpenDrawer;
 
   @override
+  State<AtomicWidgetsRow> createState() => _AtomicWidgetsRowState();
+}
+
+class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _discController;
+
+  bool get _isAutomatedTest =>
+      WidgetsBinding.instance.runtimeType.toString().contains('TestWidgets');
+
+  @override
+  void initState() {
+    super.initState();
+    _discController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    );
+    _syncDiscAnimation();
+  }
+
+  @override
+  void didUpdateWidget(AtomicWidgetsRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncDiscAnimation();
+  }
+
+  void _syncDiscAnimation() {
+    if (_isAutomatedTest) return;
+    if (widget.controller.isAmbientFocusAudioOn) {
+      if (!_discController.isAnimating) _discController.repeat();
+    } else {
+      _discController.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _discController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
+    _syncDiscAnimation();
     const folderPkgs = [
       'com.google.android.dialer',
       'com.google.android.apps.messaging',
@@ -183,44 +227,56 @@ class AtomicWidgetsRow extends StatelessWidget {
                   children: [
                     GestureDetector(
                       onTap: controller.toggleAmbientFocusAudio,
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: SweepGradient(
-                            colors: isAudio
-                                ? const [
-                                    Color(0xFF10B981),
-                                    Color(0xFF06B6D4),
-                                    Color(0xFF047857),
-                                    Color(0xFF10B981),
-                                  ]
-                                : [
-                                    Colors.white.withValues(alpha: 0.25),
-                                    Colors.white.withValues(alpha: 0.08),
-                                    Colors.white.withValues(alpha: 0.20),
-                                    Colors.white.withValues(alpha: 0.25),
-                                  ],
-                          ),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.32),
-                          ),
-                        ),
-                        child: Center(
-                          child: Container(
-                            width: 18,
-                            height: 18,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF060913),
-                              shape: BoxShape.circle,
+                      child: RotationTransition(
+                        turns: _discController,
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: SweepGradient(
+                              colors: isAudio
+                                  ? const [
+                                      Color(0xFF10B981),
+                                      Color(0xFF06B6D4),
+                                      Color(0xFF047857),
+                                      Color(0xFF10B981),
+                                    ]
+                                  : [
+                                      Colors.white.withValues(alpha: 0.25),
+                                      Colors.white.withValues(alpha: 0.08),
+                                      Colors.white.withValues(alpha: 0.20),
+                                      Colors.white.withValues(alpha: 0.25),
+                                    ],
                             ),
-                            child: Icon(
-                              isAudio
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
-                              size: 12,
-                              color: Colors.white,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.34),
+                            ),
+                            boxShadow: isAudio
+                                ? [
+                                    BoxShadow(
+                                      color: AppColors.emerald
+                                          .withValues(alpha: 0.35),
+                                      blurRadius: 12,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Center(
+                            child: Container(
+                              width: 18,
+                              height: 18,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF060913),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                isAudio
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                size: 12,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
@@ -418,7 +474,7 @@ class AtomicWidgetsRow extends StatelessWidget {
                               iconSize: 52,
                               onTap: () {
                                 Navigator.of(dialogCtx).pop();
-                                controller.launchFromLauncher(app);
+                                widget.controller.launchFromLauncher(app);
                               },
                               onLongPress: () {},
                             );

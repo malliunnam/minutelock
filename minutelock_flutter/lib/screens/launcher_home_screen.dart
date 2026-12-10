@@ -63,12 +63,7 @@ class LauncherHomeScreen extends StatelessWidget {
         ? AppColors.crimson
         : AppColors.emerald;
 
-    const dockPackages = [
-      'com.google.android.dialer',
-      'com.google.android.apps.messaging',
-      'com.android.chrome',
-      'com.android.camera2',
-    ];
+    const dockPackages = MinuteLockController.dockPackages;
 
     final dockApps = [
       for (final pkg in dockPackages)
@@ -82,30 +77,8 @@ class LauncherHomeScreen extends StatelessWidget {
             ),
     ];
 
-    final homeApps = <InstalledApp>[
-      for (final m in controller.apps.where((a) => a.isSelected))
-        controller.installedApps
-                .where((i) => i.packageNameAndroid == m.packageNameAndroid)
-                .firstOrNull ??
-            InstalledApp(
-              name: m.name,
-              packageNameAndroid: m.packageNameAndroid,
-            ),
-      for (final essential in controller.essentialApps)
-        if (!dockPackages.contains(essential.packageNameAndroid)) essential,
-      for (final pkg in const [
-        'com.whatsapp',
-        'com.spotify.music',
-        'com.google.android.keep',
-        'com.google.android.deskclock',
-      ])
-        if (!controller.apps
-                .any((a) => a.isSelected && a.packageNameAndroid == pkg) &&
-            !controller.essentialApps
-                .any((e) => e.packageNameAndroid == pkg) &&
-            !dockPackages.contains(pkg))
-          ...controller.installedApps.where((i) => i.packageNameAndroid == pkg),
-    ].take(8).toList();
+    final homeApps = controller.homeGridApps;
+    final isEditMode = controller.isEditHomeMode;
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -184,7 +157,27 @@ class LauncherHomeScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (onOpenControlCenter != null)
+                          if (isEditMode)
+                            GestureDetector(
+                              onTap: () => controller.setEditHomeMode(false),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 11, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Text(
+                                  'Done Editing',
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (onOpenControlCenter != null)
                             GestureDetector(
                               onTap: onOpenControlCenter,
                               child: LiquidGlassSurface(
@@ -254,12 +247,13 @@ class LauncherHomeScreen extends StatelessWidget {
 
             const SizedBox(height: AppSpacing.sm),
 
-            // Tactile 4-Column Home Screen Icon Grid
+            // Tactile 4-Column Home Screen Icon Grid (Never intercepts PageView vertical swipes)
             Expanded(
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: GridView.builder(
                   shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 4,
                     mainAxisSpacing: 12,
@@ -280,21 +274,99 @@ class LauncherHomeScreen extends StatelessWidget {
                                 .findMonitoredByPackage(app.packageNameAndroid)
                                 ?.id;
 
-                    return TactileAppTile(
+                    final tile = TactileAppTile(
                       app: app,
                       iconSize: 52,
                       isLocked: isLocked,
                       isSimulating: isSimulating,
                       remainingSeconds: reason.remainingSeconds,
-                      onTap: () => isSimulating
-                          ? controller.stopSimulatedSession()
-                          : controller.launchFromLauncher(app),
+                      onTap: () {
+                        if (isEditMode) {
+                          controller.setEditHomeMode(false);
+                          return;
+                        }
+                        if (isSimulating) {
+                          controller.stopSimulatedSession();
+                        } else {
+                          controller.launchFromLauncher(app);
+                        }
+                      },
                       onLongPress: () => _showAppOptionsSheet(
                         context,
                         installed: app,
                         isMonitored: isMonitored,
                         isLocked: isLocked,
                       ),
+                    );
+
+                    return DragTarget<String>(
+                      onWillAcceptWithDetails: (details) =>
+                          details.data != app.packageNameAndroid,
+                      onAcceptWithDetails: (details) =>
+                          controller.reorderHomeApps(
+                              details.data, app.packageNameAndroid),
+                      builder: (ctx, candidateData, _) {
+                        final isHoverTarget = candidateData.isNotEmpty;
+                        final framedTile = AnimatedScale(
+                          scale: isHoverTarget ? 1.08 : 1.0,
+                          duration: const Duration(milliseconds: 120),
+                          child: tile,
+                        );
+                        if (!isEditMode) {
+                          return framedTile;
+                        }
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.center,
+                          children: [
+                            Draggable<String>(
+                              data: app.packageNameAndroid,
+                              feedback: Material(
+                                color: Colors.transparent,
+                                child: Transform.scale(
+                                  scale: 1.12,
+                                  child: AppBadge(
+                                    appName: app.name,
+                                    packageName: app.packageNameAndroid,
+                                    iconBytes: app.iconBytes,
+                                    size: 56,
+                                  ),
+                                ),
+                              ),
+                              childWhenDragging: Opacity(
+                                opacity: 0.25,
+                                child: framedTile,
+                              ),
+                              child: AnimatedRotation(
+                                turns: index.isEven ? -0.012 : 0.012,
+                                duration: const Duration(milliseconds: 180),
+                                child: framedTile,
+                              ),
+                            ),
+                            if (!isMonitored &&
+                                controller.isPackageEssential(
+                                    app.packageNameAndroid))
+                              Positioned(
+                                top: -2,
+                                right: 6,
+                                child: GestureDetector(
+                                  onTap: () => controller.toggleEssentialPin(
+                                      app.packageNameAndroid),
+                                  child: Container(
+                                    width: 18,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.9),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.remove_rounded,
+                                        size: 13, color: Colors.black),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     );
                   },
                 ),
@@ -627,6 +699,17 @@ class LauncherHomeScreen extends StatelessWidget {
                           .toggleEssentialPin(installed.packageNameAndroid);
                     },
                   ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.open_with_rounded,
+                      color: AppColors.textSecondary),
+                  title: const Text('Move / Rearrange Home Icons'),
+                  subtitle: const Text('Drag & drop icons anywhere on Home'),
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    controller.setEditHomeMode(true);
+                  },
+                ),
               ],
             ),
           ),

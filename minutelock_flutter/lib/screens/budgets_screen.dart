@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/budget_engine.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
 
 class BudgetsScreen extends StatelessWidget {
   const BudgetsScreen({super.key, required this.controller});
@@ -64,14 +65,13 @@ class BudgetsScreen extends StatelessWidget {
         ],
         const SizedBox(height: AppSpacing.md),
         for (final group in controller.groups) ...[
-          Container(
+          LiquidGlassSurface(
+            borderRadius: 24,
+            enableBlur: false,
+            baseOpacity: 0.10,
+            highlightOpacity: 0.36,
             padding: const EdgeInsets.all(AppSpacing.md),
             margin: const EdgeInsets.only(bottom: AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.border),
-            ),
             child: Column(
               children: [
                 Row(
@@ -140,13 +140,12 @@ class BudgetsScreen extends StatelessWidget {
             ),
           ),
         ],
-        Container(
+        LiquidGlassSurface(
+          borderRadius: 24,
+          enableBlur: false,
+          baseOpacity: 0.10,
+          highlightOpacity: 0.34,
           padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

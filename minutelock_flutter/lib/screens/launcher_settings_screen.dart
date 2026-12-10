@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/launcher_wallpaper.dart';
+import '../widgets/liquid_glass.dart';
 import 'budgets_screen.dart';
 import 'insights_screen.dart';
 import 'schedules_screen.dart';
@@ -28,9 +30,12 @@ class _LauncherSettingsScreenState extends State<LauncherSettingsScreen> {
       listenable: widget.controller,
       builder: (context, _) {
         final isAnyLockActive = widget.controller.isAnyLockActive;
-        return Scaffold(
-          backgroundColor: AppColors.bg,
-          body: SafeArea(
+        return LauncherWallpaper(
+          style: widget.controller.wallpaperStyle,
+          isLockAccent: isAnyLockActive,
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -86,12 +91,12 @@ class _LauncherSettingsScreenState extends State<LauncherSettingsScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-                      child: Container(
+                      child: LiquidGlassSurface(
+                        borderRadius: 999,
+                        blurSigma: 18,
+                        baseOpacity: 0.10,
+                        highlightOpacity: 0.34,
                         padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
                         child: Row(
                           children: [
                             for (final entry in const [
@@ -147,6 +152,7 @@ class _LauncherSettingsScreenState extends State<LauncherSettingsScreen> {
               ),
             ),
           ),
+        ),
         );
       },
     );

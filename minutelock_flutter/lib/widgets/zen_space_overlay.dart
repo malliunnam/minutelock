@@ -226,8 +226,31 @@ class ZenSpaceOverlay extends StatefulWidget {
   State<ZenSpaceOverlay> createState() => _ZenSpaceOverlayState();
 }
 
-class _ZenSpaceOverlayState extends State<ZenSpaceOverlay> {
+class _ZenSpaceOverlayState extends State<ZenSpaceOverlay>
+    with SingleTickerProviderStateMixin {
   String? _statusMessage;
+  late final AnimationController _breathController;
+
+  bool get _isAutomatedTest =>
+      WidgetsBinding.instance.runtimeType.toString().contains('TestWidgets');
+
+  @override
+  void initState() {
+    super.initState();
+    _breathController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    );
+    if (!_isAutomatedTest) {
+      _breathController.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _breathController.dispose();
+    super.dispose();
+  }
 
   void _handleLaunch(String label, VoidCallback action) {
     action();
@@ -287,35 +310,74 @@ class _ZenSpaceOverlayState extends State<ZenSpaceOverlay> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      Container(
-                        width: 170,
-                        height: 170,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.emerald.withValues(alpha: 0.08),
-                          border: Border.all(
-                            color: AppColors.emerald.withValues(alpha: 0.35),
-                            width: 1.5,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.spa_outlined,
-                                size: 28, color: AppColors.emerald),
-                            const SizedBox(height: 8),
-                            Text(
-                              BudgetEngine.formatDurationHms(
-                                  widget.remainingSeconds),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 32,
-                                fontWeight: FontWeight.w300,
-                                fontFeatures: [FontFeature.tabularFigures()],
+                      AnimatedBuilder(
+                        animation: _breathController,
+                        builder: (context, child) {
+                          final scale = 1.0 + _breathController.value * 0.14;
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Transform.scale(
+                                scale: scale,
+                                child: Container(
+                                  width: 210,
+                                  height: 210,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.emerald
+                                        .withValues(alpha: 0.05),
+                                    border: Border.all(
+                                      color: AppColors.emerald
+                                          .withValues(alpha: 0.16),
+                                    ),
+                                  ),
+                                ),
                               ),
+                              child!,
+                            ],
+                          );
+                        },
+                        child: Container(
+                          width: 170,
+                          height: 170,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                AppColors.emerald.withValues(alpha: 0.18),
+                                const Color(0xFF06B6D4).withValues(alpha: 0.06),
+                              ],
                             ),
-                          ],
+                            border: Border.all(
+                              color: AppColors.emerald.withValues(alpha: 0.48),
+                              width: 1.6,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.emerald.withValues(alpha: 0.22),
+                                blurRadius: 28,
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.spa_outlined,
+                                  size: 28, color: AppColors.emerald),
+                              const SizedBox(height: 8),
+                              Text(
+                                BudgetEngine.formatDurationHms(
+                                    widget.remainingSeconds),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w300,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xl),

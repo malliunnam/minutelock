@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/minutelock_models.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
 
 class InsightsScreen extends StatelessWidget {
   const InsightsScreen({super.key, required this.controller});
@@ -58,13 +59,12 @@ class InsightsScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        Container(
+        LiquidGlassSurface(
+          borderRadius: 24,
+          enableBlur: false,
+          baseOpacity: 0.10,
+          highlightOpacity: 0.36,
           padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -136,13 +136,12 @@ class InsightsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        Container(
+        LiquidGlassSurface(
+          borderRadius: 24,
+          enableBlur: false,
+          baseOpacity: 0.10,
+          highlightOpacity: 0.36,
           padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -275,13 +274,13 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlassSurface(
+      borderRadius: 20,
+      enableBlur: false,
+      baseOpacity: 0.10,
+      highlightOpacity: 0.34,
+      accentGlowColor: valueColor,
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

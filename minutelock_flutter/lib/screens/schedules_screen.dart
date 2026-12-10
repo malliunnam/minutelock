@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/budget_engine.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
 
 class SchedulesScreen extends StatelessWidget {
   const SchedulesScreen({super.key, required this.controller});
@@ -64,13 +65,12 @@ class SchedulesScreen extends StatelessWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        Container(
+        LiquidGlassSurface(
+          borderRadius: 24,
+          enableBlur: false,
+          baseOpacity: 0.10,
+          highlightOpacity: 0.36,
           padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -159,13 +159,12 @@ class SchedulesScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        Container(
+        LiquidGlassSurface(
+          borderRadius: 24,
+          enableBlur: false,
+          baseOpacity: 0.10,
+          highlightOpacity: 0.36,
           padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.border),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

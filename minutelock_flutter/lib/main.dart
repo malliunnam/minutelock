@@ -180,6 +180,19 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                       ),
                   ],
                 ),
+                const SizedBox(height: AppSpacing.md),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.open_with_rounded,
+                      color: AppColors.emerald),
+                  title: const Text('Rearrange Home Screen Icons'),
+                  subtitle:
+                      const Text('Drag & drop apps freely into any position'),
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    _controller.setEditHomeMode(true);
+                  },
+                ),
               ],
             ),
           ),
@@ -228,42 +241,85 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: Container(
-                      width: frameWidth,
-                      height: frameHeight,
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(52),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Color(0xFF475569),
-                            Color(0xFF1E293B),
-                            Color(0xFF334155),
-                          ],
-                        ),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.24),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.75),
-                            blurRadius: 48,
-                            spreadRadius: 4,
-                            offset: const Offset(0, 24),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Titanium hardware side buttons (left volume, right power)
+                        Positioned(
+                          left: -3,
+                          top: frameHeight * 0.20,
+                          child: Container(
+                            width: 3,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF64748B),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
-                          BoxShadow(
-                            color: const Color(0xFF38BDF8).withValues(alpha: 0.10),
-                            blurRadius: 56,
+                        ),
+                        Positioned(
+                          left: -3,
+                          top: frameHeight * 0.27,
+                          child: Container(
+                            width: 3,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF64748B),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(44),
-                        child: wrapped,
-                      ),
+                        ),
+                        Positioned(
+                          right: -3,
+                          top: frameHeight * 0.24,
+                          child: Container(
+                            width: 3,
+                            height: 62,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF64748B),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          width: frameWidth,
+                          height: frameHeight,
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(52),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFF64748B),
+                                Color(0xFF1E293B),
+                                Color(0xFF475569),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.30),
+                              width: 1.3,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.80),
+                                blurRadius: 54,
+                                spreadRadius: 6,
+                                offset: const Offset(0, 26),
+                              ),
+                              BoxShadow(
+                                color: const Color(0xFF38BDF8)
+                                    .withValues(alpha: 0.14),
+                                blurRadius: 64,
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(44),
+                            child: wrapped,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );

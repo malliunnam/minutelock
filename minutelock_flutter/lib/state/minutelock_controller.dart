@@ -36,6 +36,8 @@ class MinuteLockController extends ChangeNotifier {
   List<InstalledApp> _installedApps = DefaultState.installedApps();
   final Set<String> _pinnedEssentialPackages =
       Set<String>.from(DefaultState.defaultPinnedEssentialPackages);
+  final List<String> _homeGridOrder = [];
+  bool _isEditHomeMode = false;
   final List<BudgetGroup> _groups =
       List<BudgetGroup>.from(DefaultState.groups());
   List<LockSchedule> _schedules = DefaultState.schedules();
@@ -69,6 +71,7 @@ class MinuteLockController extends ChangeNotifier {
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
   WallpaperStyle get wallpaperStyle => _wallpaperStyle;
   OsLauncherPreset get osPreset => _osPreset;
+  bool get isEditHomeMode => _isEditHomeMode;
   List<MonitoredApp> get apps => List.unmodifiable(_apps);
   List<InstalledApp> get installedApps => List.unmodifiable(_installedApps);
   List<BudgetGroup> get groups => List.unmodifiable(_groups);
@@ -169,6 +172,70 @@ class MinuteLockController extends ChangeNotifier {
   void setOsPreset(OsLauncherPreset preset) {
     _osPreset = preset;
     _syncRules();
+    notifyListeners();
+  }
+
+  void setEditHomeMode(bool editing) {
+    if (_isEditHomeMode == editing) return;
+    _isEditHomeMode = editing;
+    notifyListeners();
+  }
+
+  static const List<String> dockPackages = [
+    'com.google.android.dialer',
+    'com.google.android.apps.messaging',
+    'com.android.chrome',
+    'com.android.camera2',
+  ];
+
+  List<InstalledApp> get homeGridApps {
+    final desired = <InstalledApp>[
+      for (final m in _apps.where((a) => a.isSelected))
+        _installedApps
+                .where((i) => i.packageNameAndroid == m.packageNameAndroid)
+                .firstOrNull ??
+            InstalledApp(
+              name: m.name,
+              packageNameAndroid: m.packageNameAndroid,
+            ),
+      for (final essential in essentialApps)
+        if (!dockPackages.contains(essential.packageNameAndroid)) essential,
+      for (final pkg in const [
+        'com.whatsapp',
+        'com.spotify.music',
+        'com.google.android.keep',
+        'com.google.android.deskclock',
+      ])
+        if (!_apps
+                .any((a) => a.isSelected && a.packageNameAndroid == pkg) &&
+            !essentialApps.any((e) => e.packageNameAndroid == pkg) &&
+            !dockPackages.contains(pkg))
+          ..._installedApps.where((i) => i.packageNameAndroid == pkg),
+    ];
+
+    final byPkg = <String, InstalledApp>{
+      for (final app in desired) app.packageNameAndroid: app,
+    };
+    _homeGridOrder.removeWhere((pkg) => !byPkg.containsKey(pkg));
+    for (final app in desired) {
+      if (!_homeGridOrder.contains(app.packageNameAndroid)) {
+        _homeGridOrder.add(app.packageNameAndroid);
+      }
+    }
+    return [
+      for (final pkg in _homeGridOrder.take(8))
+        if (byPkg[pkg] != null) byPkg[pkg]!,
+    ];
+  }
+
+  void reorderHomeApps(String draggedPkg, String targetPkg) {
+    if (draggedPkg == targetPkg) return;
+    homeGridApps; // Ensure initialized
+    final fromIdx = _homeGridOrder.indexOf(draggedPkg);
+    final toIdx = _homeGridOrder.indexOf(targetPkg);
+    if (fromIdx == -1 || toIdx == -1) return;
+    final moved = _homeGridOrder.removeAt(fromIdx);
+    _homeGridOrder.insert(toIdx, moved);
     notifyListeners();
   }
 
