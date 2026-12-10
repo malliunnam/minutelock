@@ -614,71 +614,93 @@ class IosAppLibraryGrid extends StatelessWidget {
       builder: (dialogCtx) {
         return BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 350),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Material(
-                  color: Colors.transparent,
-                  child: LiquidGlassSurface(
-                    borderRadius: 32,
-                    blurSigma: 28,
-                    baseOpacity: 0.14,
-                    highlightOpacity: 0.44,
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          category.title,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 16,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.85,
-                          ),
-                          itemCount: apps.length,
-                          itemBuilder: (_, i) {
-                            final app = apps[i];
-                            final reason = controller
-                                .getPackageLockReason(app.packageNameAndroid);
-                            return TactileAppTile(
-                              app: app,
-                              iconSize: 50,
-                              isLocked: reason.isLocked,
-                              remainingSeconds: reason.remainingSeconds,
-                              onTap: () {
-                                Navigator.of(dialogCtx).pop();
-                                controller.launchFromLauncher(app);
-                              },
-                              onLongPress: () {
-                                Navigator.of(dialogCtx).pop();
-                                showDrawerAppMenu(
-                                  context,
-                                  controller: controller,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => Navigator.of(dialogCtx).pop(),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 350),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: GestureDetector(
+                      onTap: () {},
+                      child: LiquidGlassSurface(
+                        borderRadius: 32,
+                        blurSigma: 28,
+                        baseOpacity: 0.14,
+                        highlightOpacity: 0.44,
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  child: Text(
+                                    category.title,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () => Navigator.of(dialogCtx).pop(),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 20,
+                                    color: Colors.white.withValues(alpha: 0.72),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                mainAxisSpacing: 16,
+                                crossAxisSpacing: 12,
+                                childAspectRatio: 0.85,
+                              ),
+                              itemCount: apps.length,
+                              itemBuilder: (_, i) {
+                                final app = apps[i];
+                                final reason = controller
+                                    .getPackageLockReason(app.packageNameAndroid);
+                                return TactileAppTile(
                                   app: app,
+                                  iconSize: 50,
                                   isLocked: reason.isLocked,
-                                  isMonitored: controller.isPackageMonitored(
-                                      app.packageNameAndroid),
+                                  remainingSeconds: reason.remainingSeconds,
+                                  onTap: () {
+                                    Navigator.of(dialogCtx).pop();
+                                    controller.launchFromLauncher(app);
+                                  },
+                                  onLongPress: () {
+                                    Navigator.of(dialogCtx).pop();
+                                    showDrawerAppMenu(
+                                      context,
+                                      controller: controller,
+                                      app: app,
+                                      isLocked: reason.isLocked,
+                                      isMonitored: controller.isPackageMonitored(
+                                          app.packageNameAndroid),
+                                    );
+                                  },
                                 );
                               },
-                            );
-                          },
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

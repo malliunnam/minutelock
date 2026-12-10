@@ -289,6 +289,7 @@ class LauncherHomeScreen extends StatelessWidget {
             AtomicWidgetsRow(
               controller: controller,
               onOpenDrawer: onOpenDrawer,
+              onOpenZenStudio: onOpenZenStudio,
             ),
 
             const SizedBox(height: AppSpacing.sm),

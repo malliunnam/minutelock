@@ -16,10 +16,12 @@ class AtomicWidgetsRow extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onOpenDrawer,
+    this.onOpenZenStudio,
   });
 
   final MinuteLockController controller;
   final VoidCallback onOpenDrawer;
+  final VoidCallback? onOpenZenStudio;
 
   @override
   State<AtomicWidgetsRow> createState() => _AtomicWidgetsRowState();
@@ -366,9 +368,11 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                   ),
                 ),
 
-                // Zen 25m Luminous Capsule
+                // Zen 25m Luminous Capsule (opens Zen Space Studio cleanly)
                 GestureDetector(
-                  onTap: () => controller.startZenMode(25),
+                  onTap: () => widget.onOpenZenStudio != null
+                      ? widget.onOpenZenStudio!()
+                      : controller.startZenMode(25),
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -424,56 +428,77 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
       builder: (dialogCtx) {
         return BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 340),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Material(
-                  color: Colors.transparent,
-                  child: LiquidGlassSurface(
-                    borderRadius: 32,
-                    blurSigma: 28,
-                    baseOpacity: 0.14,
-                    highlightOpacity: 0.45,
-                    padding: const EdgeInsets.all(22),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 16,
-                            crossAxisSpacing: 14,
-                            childAspectRatio: 0.85,
-                          ),
-                          itemCount: apps.length,
-                          itemBuilder: (_, i) {
-                            final app = apps[i];
-                            return TactileAppTile(
-                              app: app,
-                              iconSize: 52,
-                              onTap: () {
-                                Navigator.of(dialogCtx).pop();
-                                widget.controller.launchFromLauncher(app);
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => Navigator.of(dialogCtx).pop(),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: GestureDetector(
+                      onTap: () {},
+                      child: LiquidGlassSurface(
+                        borderRadius: 32,
+                        blurSigma: 28,
+                        baseOpacity: 0.14,
+                        highlightOpacity: 0.45,
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const SizedBox(width: 24),
+                                Text(
+                                  title,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: () => Navigator.of(dialogCtx).pop(),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 20,
+                                    color: Colors.white.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                mainAxisSpacing: 16,
+                                crossAxisSpacing: 14,
+                                childAspectRatio: 0.85,
+                              ),
+                              itemCount: apps.length,
+                              itemBuilder: (_, i) {
+                                final app = apps[i];
+                                return TactileAppTile(
+                                  app: app,
+                                  iconSize: 52,
+                                  onTap: () {
+                                    Navigator.of(dialogCtx).pop();
+                                    widget.controller.launchFromLauncher(app);
+                                  },
+                                  onLongPress: () {},
+                                );
                               },
-                              onLongPress: () {},
-                            );
-                          },
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

@@ -111,6 +111,27 @@ class BudgetsScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
+                Builder(
+                  builder: (context) {
+                    final remSecs = controller.getGroupRemaining(group.id);
+                    final capSecs = group.dailyLimitMinutes * 60;
+                    final frac = capSecs > 0
+                        ? (remSecs / capSecs).clamp(0.0, 1.0)
+                        : 0.0;
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: frac,
+                        minHeight: 6,
+                        backgroundColor: Colors.white.withValues(alpha: 0.08),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          frac <= 0.15 ? AppColors.crimson : group.accentColor,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 Row(
                   children: [
                     Expanded(

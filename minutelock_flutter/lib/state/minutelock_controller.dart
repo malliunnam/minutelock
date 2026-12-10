@@ -61,6 +61,7 @@ class MinuteLockController extends ChangeNotifier {
   String? _activeSimulatedAppId;
   String? _lockedOverlayAppId;
   String? _lastLaunchNotice;
+  Timer? _launchNoticeTimer;
   String _quickNote = 'Finish key task before checking social apps.';
   int _focusCheckIns = 2;
   bool _isAmbientFocusAudioOn = false;
@@ -236,6 +237,7 @@ class MinuteLockController extends ChangeNotifier {
     if (fromIdx == -1 || toIdx == -1) return;
     final moved = _homeGridOrder.removeAt(fromIdx);
     _homeGridOrder.insert(toIdx, moved);
+    _syncRules();
     notifyListeners();
   }
 
@@ -404,6 +406,7 @@ class MinuteLockController extends ChangeNotifier {
     } else {
       _pinnedEssentialPackages.add(packageName);
     }
+    _syncRules();
     notifyListeners();
   }
 
@@ -548,13 +551,21 @@ class MinuteLockController extends ChangeNotifier {
     if (_permissions.isNativeBridgeAvailable) {
       await _bridge.launchApp(installed.packageNameAndroid);
     } else {
+      _activeSimulatedAppId = null;
+      _launchNoticeTimer?.cancel();
       _lastLaunchNotice =
           'Opened ${installed.name} (Essential app — always allowed)';
+      _launchNoticeTimer = Timer(const Duration(milliseconds: 2600), () {
+        if (_disposed) return;
+        _lastLaunchNotice = null;
+        notifyListeners();
+      });
       notifyListeners();
     }
   }
 
   void clearLaunchNotice() {
+    _launchNoticeTimer?.cancel();
     _lastLaunchNotice = null;
     notifyListeners();
   }
@@ -750,6 +761,27 @@ class MinuteLockController extends ChangeNotifier {
           }
         }
       }
+      final op = decoded['osPreset']?.toString();
+      if (op != null) {
+        for (final preset in OsLauncherPreset.values) {
+          if (preset.name == op) {
+            _osPreset = preset;
+            break;
+          }
+        }
+      }
+      final savedPins = decoded['pinnedEssentialPackages'];
+      if (savedPins is List) {
+        _pinnedEssentialPackages
+          ..clear()
+          ..addAll(savedPins.map((e) => e.toString()));
+      }
+      final savedOrder = decoded['homeGridOrder'];
+      if (savedOrder is List) {
+        _homeGridOrder
+          ..clear()
+          ..addAll(savedOrder.map((e) => e.toString()));
+      }
       final qfMs = decoded['quickFocusEndsAtMs'];
       if (qfMs is int) {
         final qfEnd = DateTime.fromMillisecondsSinceEpoch(qfMs);
@@ -866,6 +898,9 @@ class MinuteLockController extends ChangeNotifier {
       strictEnabled: _strictConfig.enabled,
       hasCompletedOnboarding: _hasCompletedOnboarding,
       wallpaperStyle: _wallpaperStyle.name,
+      osPreset: _osPreset.name,
+      pinnedEssentialPackages: _pinnedEssentialPackages.toList(),
+      homeGridOrder: _homeGridOrder.toList(),
       quickNote: _quickNote,
       focusCheckIns: _focusCheckIns,
       appLockUntil: _appLockUntil,
@@ -878,6 +913,7 @@ class MinuteLockController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _ticker?.cancel();
+    _launchNoticeTimer?.cancel();
     super.dispose();
   }
 }

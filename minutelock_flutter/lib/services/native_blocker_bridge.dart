@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../models/minutelock_models.dart';
+import 'web_storage_stub.dart' if (dart.library.js_interop) 'web_storage_web.dart'
+    as web_storage;
 
 /// Platform channel bridge to Android/iOS launcher & OS-level app blocker modules.
 class NativeBlockerBridge {
@@ -155,7 +157,10 @@ class NativeBlockerBridge {
   }
 
   Future<String?> loadSavedRules() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    if (kIsWeb) {
+      return web_storage.loadWebPersistedRules();
+    }
+    if (defaultTargetPlatform != TargetPlatform.android) {
       return null;
     }
     try {
@@ -171,7 +176,10 @@ class NativeBlockerBridge {
     required List<LockSchedule> schedules,
     required bool strictEnabled,
     required bool hasCompletedOnboarding,
-    String wallpaperStyle = 'midnightAurora',
+    String wallpaperStyle = 'iosLiquidGlass',
+    String osPreset = 'hybrid',
+    List<String> pinnedEssentialPackages = const [],
+    List<String> homeGridOrder = const [],
     String quickNote = '',
     int focusCheckIns = 0,
     Map<String, DateTime> appLockUntil = const {},
@@ -189,12 +197,19 @@ class NativeBlockerBridge {
       'strictEnabled': strictEnabled,
       'hasCompletedOnboarding': hasCompletedOnboarding,
       'wallpaperStyle': wallpaperStyle,
+      'osPreset': osPreset,
+      'pinnedEssentialPackages': pinnedEssentialPackages,
+      'homeGridOrder': homeGridOrder,
       'quickNote': quickNote,
       'focusCheckIns': focusCheckIns,
       'appLockUntilMs': lockedUntilMs,
       'quickFocusEndsAtMs': quickFocusEndsAt?.millisecondsSinceEpoch,
       'zenEndsAtMs': zenEndsAt?.millisecondsSinceEpoch,
     });
+    if (kIsWeb) {
+      web_storage.saveWebPersistedRules(payload);
+      return;
+    }
     try {
       await channel.invokeMethod<void>('syncRules', {'payloadJson': payload});
     } on MissingPluginException {
