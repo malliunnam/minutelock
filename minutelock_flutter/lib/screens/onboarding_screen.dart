@@ -1,0 +1,620 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/minutelock_models.dart';
+import '../state/minutelock_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_badge.dart';
+
+/// 3-step end-to-end Onboarding flow: Welcome -> Choose Apps & Cap -> Permissions & Launch.
+class OnboardingScreen extends StatefulWidget {
+  const OnboardingScreen({super.key, required this.controller});
+
+  final MinuteLockController controller;
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  final PageController _stepController = PageController();
+  int _step = 0;
+
+  late final Set<String> _selectedAppIds = {
+    for (final a in widget.controller.apps)
+      if (a.isSelected) a.id,
+  };
+  int _dailyLimitMinutes = 30;
+  bool _strictEnabled = true;
+
+  @override
+  void dispose() {
+    _stepController.dispose();
+    super.dispose();
+  }
+
+  void _nextStep() {
+    if (_step < 2) {
+      _stepController.animateToPage(
+        _step + 1,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      widget.controller.completeOnboarding(
+        selectedAppIds: _selectedAppIds,
+        dailyLimitMinutes: _dailyLimitMinutes,
+        strictEnabled: _strictEnabled,
+      );
+    }
+  }
+
+  void _prevStep() {
+    if (_step > 0) {
+      _stepController.animateToPage(
+        _step - 1,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width > 560;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isWide ? 430 : double.infinity,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
+              child: Column(
+                children: [
+                  // Top progress indicator + Back / Skip
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (_step > 0)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _prevStep,
+                          icon: const Icon(Icons.arrow_back_rounded,
+                              size: 20, color: AppColors.textSecondary),
+                        )
+                      else
+                        const SizedBox(width: 40),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 3; i++)
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: _step == i ? 22 : 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: _step == i
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                        ],
+                      ),
+                      TextButton(
+                        onPressed: widget.controller.skipOnboardingDemo,
+                        child: Text(
+                          'Skip',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.65),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  Expanded(
+                    child: PageView(
+                      controller: _stepController,
+                      physics: const NeverScrollableScrollPhysics(),
+                      onPageChanged: (idx) => setState(() => _step = idx),
+                      children: [
+                        _buildWelcomeStep(),
+                        _buildAppAndBudgetStep(),
+                        _buildPermissionsStep(),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.md),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _nextStep,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                      ),
+                      child: Text(
+                        switch (_step) {
+                          0 => 'Get Started  →',
+                          1 => 'Continue  →',
+                          _ => 'Launch MinuteLock  →',
+                        },
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWelcomeStep() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.shield_outlined,
+              color: AppColors.emerald,
+              size: 30,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const Text(
+            'Your phone,\nwithout the trap.',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 34,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -1.0,
+              height: 1.1,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'MinuteLock replaces your noisy home screen with a calm launcher and unbreakable time locks.',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.68),
+              fontSize: 15,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const _FeaturePoint(
+            icon: Icons.home_outlined,
+            title: 'Distraction-Free Launcher',
+            subtitle: 'Clean icon grid, frosted dock, and swipe-up app drawer.',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const _FeaturePoint(
+            icon: Icons.timer_outlined,
+            title: 'Shared Daily Budgets',
+            subtitle: 'Set one daily limit across Instagram, YouTube, and X.',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const _FeaturePoint(
+            icon: Icons.lock_outline_rounded,
+            title: 'Zero-Bypass Iron Lock',
+            subtitle: 'Once an app locks, it stays locked until 00:00 expires.',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppAndBudgetStep() {
+    final apps = widget.controller.apps;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Choose apps to guard',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Pick distracting apps and your daily scroll budget.',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.65),
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final app in apps)
+                Builder(
+                  builder: (context) {
+                    final selected = _selectedAppIds.contains(app.id);
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          if (selected) {
+                            _selectedAppIds.remove(app.id);
+                          } else {
+                            _selectedAppIds.add(app.id);
+                          }
+                        });
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? Colors.white.withValues(alpha: 0.14)
+                              : Colors.white.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: selected
+                                ? Colors.white.withValues(alpha: 0.55)
+                                : Colors.white.withValues(alpha: 0.10),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppBadge(
+                              appName: app.name,
+                              packageName: app.packageNameAndroid,
+                              size: 28,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              app.name,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (selected) ...[
+                              const SizedBox(width: 6),
+                              const Icon(Icons.check_circle,
+                                  size: 16, color: AppColors.emerald),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const Text(
+            'Daily Scroll Budget',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              for (final mins in const [15, 30, 45, 60])
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: mins == 60 ? 0 : 8),
+                    child: GestureDetector(
+                      onTap: () => setState(() => _dailyLimitMinutes = mins),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: _dailyLimitMinutes == mins
+                              ? Colors.white
+                              : Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _dailyLimitMinutes == mins
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.10),
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${mins}m',
+                          style: TextStyle(
+                            color: _dailyLimitMinutes == mins
+                                ? Colors.black
+                                : Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Zero-Bypass Iron Lock',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        'Prevents unlocking or resetting early.',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _strictEnabled,
+                  onChanged: (v) => setState(() => _strictEnabled = v),
+                  activeThumbColor: AppColors.emerald,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPermissionsStep() {
+    final permissions = widget.controller.permissions;
+    final isNative = permissions.isNativeBridgeAvailable;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Make it unbreakable',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isNative
+                ? 'Enable Android Launcher & Deep Guard so locked apps cannot be bypassed.'
+                : 'Running in Web Preview mode. On Android, these 1-tap permissions enforce OS-level blocking.',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.65),
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _PermissionCard(
+            title: '1. Default Home Launcher',
+            subtitle: 'Replaces your phone home screen with MinuteLock.',
+            granted: permissions.isDefaultLauncher,
+            isNative: isNative,
+            onTap: () => widget.controller
+                .requestNativePermission(BlockerPermissionKind.launcher),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _PermissionCard(
+            title: '2. Accessibility Deep Guard',
+            subtitle: 'Blocks opening locked apps from notifications or recents.',
+            granted: permissions.accessibilityEnabled,
+            isNative: isNative,
+            onTap: () => widget.controller
+                .requestNativePermission(BlockerPermissionKind.accessibility),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _PermissionCard(
+            title: '3. Usage Access',
+            subtitle: 'Tracks foreground app minutes accurately.',
+            granted: permissions.usageAccessGranted,
+            isNative: isNative,
+            onTap: () => widget.controller
+                .requestNativePermission(BlockerPermissionKind.usage),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeaturePoint extends StatelessWidget {
+  const _FeaturePoint({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.07),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, size: 19, color: Colors.white),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.62),
+                  fontSize: 13,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PermissionCard extends StatelessWidget {
+  const _PermissionCard({
+    required this.title,
+    required this.subtitle,
+    required this.granted,
+    required this.isNative,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool granted;
+  final bool isNative;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeText = granted
+        ? 'Active'
+        : isNative
+            ? 'Enable'
+            : 'Preview';
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: isNative ? onTap : null,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: granted
+                ? AppColors.emerald.withValues(alpha: 0.5)
+                : Colors.white.withValues(alpha: 0.10),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.60),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: granted
+                    ? AppColors.emerald.withValues(alpha: 0.18)
+                    : Colors.white.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                badgeText,
+                style: TextStyle(
+                  color: granted ? AppColors.emerald : Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

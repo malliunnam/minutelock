@@ -1,0 +1,637 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+
+import '../data/default_state.dart';
+import '../models/minutelock_models.dart';
+import '../services/budget_engine.dart';
+import '../services/native_blocker_bridge.dart';
+
+/// Central state controller for MinuteLock Launcher, onboarding, and unbreakable locks.
+class MinuteLockController extends ChangeNotifier {
+  MinuteLockController({
+    NativeBlockerBridge? bridge,
+    bool startTicker = true,
+    bool skipOnboarding = false,
+  })  : _bridge = bridge ?? const NativeBlockerBridge(),
+        _hasCompletedOnboarding = skipOnboarding {
+    _initNativeState();
+    _syncRules();
+    if (startTicker) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+    }
+  }
+
+  final NativeBlockerBridge _bridge;
+  Timer? _ticker;
+  int _tickCount = 0;
+  bool _disposed = false;
+  bool _hasCompletedOnboarding;
+  WallpaperStyle _wallpaperStyle = WallpaperStyle.midnightAurora;
+
+  List<MonitoredApp> _apps = DefaultState.apps();
+  List<InstalledApp> _installedApps = DefaultState.installedApps();
+  final Set<String> _pinnedEssentialPackages =
+      Set<String>.from(DefaultState.defaultPinnedEssentialPackages);
+  final List<BudgetGroup> _groups =
+      List<BudgetGroup>.from(DefaultState.groups());
+  List<LockSchedule> _schedules = DefaultState.schedules();
+  StrictModeConfig _strictConfig = DefaultState.strictConfig;
+  final List<DailyInsight> _weeklyInsights = DefaultState.weeklyInsights;
+
+  BlockerPermissionStatus _permissions = const BlockerPermissionStatus(
+    platform: 'android',
+    usageAccessGranted: false,
+    overlayGranted: false,
+    accessibilityEnabled: false,
+    screenTimeAuthorized: false,
+    isDefaultLauncher: false,
+    isNativeBridgeAvailable: false,
+  );
+
+  DateTime? _quickFocusEndsAt;
+  DateTime? _emergencyUnlockEndsAt;
+  final Map<String, DateTime> _appLockUntil = {};
+  String? _activeSimulatedAppId;
+  String? _lockedOverlayAppId;
+  String? _lastLaunchNotice;
+  DateTime _now = DateTime.now();
+
+  bool get hasCompletedOnboarding => _hasCompletedOnboarding;
+  WallpaperStyle get wallpaperStyle => _wallpaperStyle;
+  List<MonitoredApp> get apps => List.unmodifiable(_apps);
+  List<InstalledApp> get installedApps => List.unmodifiable(_installedApps);
+  List<BudgetGroup> get groups => List.unmodifiable(_groups);
+  List<LockSchedule> get schedules => List.unmodifiable(_schedules);
+  StrictModeConfig get strictConfig => _strictConfig;
+  List<DailyInsight> get weeklyInsights => List.unmodifiable(_weeklyInsights);
+  BlockerPermissionStatus get permissions => _permissions;
+  DateTime? get quickFocusEndsAt => _quickFocusEndsAt;
+  DateTime? get emergencyUnlockEndsAt => _emergencyUnlockEndsAt;
+  String? get activeSimulatedAppId => _activeSimulatedAppId;
+  String? get lastLaunchNotice => _lastLaunchNotice;
+  DateTime get now => _now;
+
+  void completeOnboarding({
+    required Set<String> selectedAppIds,
+    required int dailyLimitMinutes,
+    required bool strictEnabled,
+  }) {
+    final clamped = dailyLimitMinutes.clamp(5, 240);
+    _apps = _apps
+        .map((a) => a.copyWith(
+              isSelected: selectedAppIds.contains(a.id),
+              usedMinutesToday: 0,
+              usedSecondsRemainder: 0,
+              opensToday: 0,
+            ))
+        .toList();
+    for (var i = 0; i < _groups.length; i++) {
+      _groups[i] = _groups[i].copyWith(dailyLimitMinutes: clamped);
+    }
+    _strictConfig = _strictConfig.copyWith(enabled: strictEnabled);
+    _hasCompletedOnboarding = true;
+    _syncRules();
+    notifyListeners();
+  }
+
+  void skipOnboardingDemo() {
+    _hasCompletedOnboarding = true;
+    _syncRules();
+    notifyListeners();
+  }
+
+  void replayOnboarding() {
+    if (isAnyLockActive) return;
+    _hasCompletedOnboarding = false;
+    _syncRules();
+    notifyListeners();
+  }
+
+  void setWallpaperStyle(WallpaperStyle style) {
+    _wallpaperStyle = style;
+    _syncRules();
+    notifyListeners();
+  }
+
+  List<InstalledApp> get essentialApps {
+    final result = _installedApps
+        .where((a) =>
+            _pinnedEssentialPackages.contains(a.packageNameAndroid) &&
+            !isPackageMonitored(a.packageNameAndroid))
+        .toList();
+    result.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return result;
+  }
+
+  bool isPackageEssential(String packageName) =>
+      _pinnedEssentialPackages.contains(packageName);
+
+  bool isPackageMonitored(String packageName) =>
+      _apps.any((a) => a.isSelected && a.packageNameAndroid == packageName);
+
+  MonitoredApp? findMonitoredByPackage(String packageName) =>
+      _apps.where((a) => a.packageNameAndroid == packageName).firstOrNull;
+
+  bool get isQuickFocusActive =>
+      _quickFocusEndsAt != null && _now.isBefore(_quickFocusEndsAt!);
+
+  int get quickFocusRemainingSeconds {
+    if (!isQuickFocusActive) return 0;
+    return math.max(1, _quickFocusEndsAt!.difference(_now).inSeconds);
+  }
+
+  bool get hasActiveTimedAppLock =>
+      _appLockUntil.values.any((until) => _now.isBefore(until));
+
+  bool get hasActiveSchedule =>
+      _schedules.any((s) => BudgetEngine.isScheduleActiveAt(s, _now));
+
+  bool get anyBudgetExhausted => _groups
+      .any((g) => BudgetEngine.getGroupRemainingSeconds(g, _apps) <= 0);
+
+  /// True whenever any lock/timer is active — prevents cheating or early unlock.
+  bool get isAnyLockActive =>
+      hasActiveTimedAppLock ||
+      isQuickFocusActive ||
+      hasActiveSchedule ||
+      anyBudgetExhausted;
+
+  BudgetSummary get budgetSummary =>
+      BudgetEngine.getTotalBudgetSummary(_groups, _apps);
+
+  bool get isEditingLocked {
+    if (hasActiveTimedAppLock || isQuickFocusActive) return true;
+    return _strictConfig.enabled &&
+        _strictConfig.preventEditWhenLocked &&
+        (anyBudgetExhausted || hasActiveSchedule);
+  }
+
+  int get streakDays {
+    var count = 0;
+    for (var i = _weeklyInsights.length - 1; i >= 0; i--) {
+      if (_weeklyInsights[i].withinBudget) {
+        count++;
+      } else {
+        break;
+      }
+    }
+    return count;
+  }
+
+  MonitoredApp? get lockedOverlayApp {
+    if (_lockedOverlayAppId == null) return null;
+    for (final app in _apps) {
+      if (app.id == _lockedOverlayAppId) return app;
+    }
+    return null;
+  }
+
+  LockReason? get lockedOverlayReason {
+    if (_lockedOverlayAppId == null) return null;
+    return getAppLockReason(_lockedOverlayAppId!);
+  }
+
+  LockReason getAppLockReason(String appId) {
+    final app = _apps.where((a) => a.id == appId).firstOrNull;
+    if (app == null) return const UnlockedReason();
+    return BudgetEngine.evaluateAppLockReason(
+      app: app,
+      groups: _groups,
+      apps: _apps,
+      schedules: _schedules,
+      quickFocusEndsAt: _quickFocusEndsAt,
+      emergencyUnlockEndsAt: _emergencyUnlockEndsAt,
+      appLockUntil: _appLockUntil,
+      resetHour: _strictConfig.resetHour,
+      now: _now,
+    );
+  }
+
+  LockReason getPackageLockReason(String packageName) {
+    final app = findMonitoredByPackage(packageName);
+    if (app == null) return const UnlockedReason();
+    return getAppLockReason(app.id);
+  }
+
+  int getGroupRemaining(String groupId) {
+    final group = _groups.where((g) => g.id == groupId).firstOrNull;
+    if (group == null) return 0;
+    return BudgetEngine.getGroupRemainingSeconds(group, _apps);
+  }
+
+  void toggleEssentialPin(String packageName) {
+    if (isPackageMonitored(packageName)) return;
+    if (_pinnedEssentialPackages.contains(packageName)) {
+      _pinnedEssentialPackages.remove(packageName);
+    } else {
+      _pinnedEssentialPackages.add(packageName);
+    }
+    notifyListeners();
+  }
+
+  void toggleAppSelection(String appId) {
+    if (isEditingLocked) return;
+    _apps = _apps
+        .map((a) => a.id == appId ? a.copyWith(isSelected: !a.isSelected) : a)
+        .toList();
+    _syncRules();
+    notifyListeners();
+  }
+
+  void updateGroupBudget(String groupId, int dailyLimitMinutes) {
+    if (isEditingLocked) return;
+    final clamped = dailyLimitMinutes.clamp(5, 240);
+    for (var i = 0; i < _groups.length; i++) {
+      if (_groups[i].id == groupId) {
+        _groups[i] = _groups[i].copyWith(dailyLimitMinutes: clamped);
+      }
+    }
+    _syncRules();
+    notifyListeners();
+  }
+
+  void toggleSchedule(String scheduleId) {
+    if (isEditingLocked) return;
+    _schedules = _schedules
+        .map((s) => s.id == scheduleId ? s.copyWith(enabled: !s.enabled) : s)
+        .toList();
+    _syncRules();
+    notifyListeners();
+  }
+
+  void toggleStrictSetting({
+    bool? enabled,
+    bool? preventEditWhenLocked,
+    bool? emergencyUnlockAllowed,
+  }) {
+    if (isEditingLocked) return;
+
+    _strictConfig = _strictConfig.copyWith(
+      enabled: enabled,
+      preventEditWhenLocked: preventEditWhenLocked,
+      emergencyUnlockAllowed: emergencyUnlockAllowed,
+    );
+    _syncRules();
+    notifyListeners();
+  }
+
+  /// Locks a specific app with an unbreakable timer until [minutes] elapse.
+  void lockAppForMinutes(String appId, int minutes) {
+    final clamped = minutes.clamp(1, 720);
+    _apps = _apps
+        .map((a) => a.id == appId ? a.copyWith(isSelected: true) : a)
+        .toList();
+    if (_activeSimulatedAppId == appId) {
+      _activeSimulatedAppId = null;
+    }
+    _now = DateTime.now();
+    final candidateEnd = _now.add(Duration(minutes: clamped));
+    final existing = _appLockUntil[appId];
+    if (existing == null || candidateEnd.isAfter(existing)) {
+      _appLockUntil[appId] = candidateEnd;
+    }
+    _lockedOverlayAppId = appId;
+    _syncRules();
+    notifyListeners();
+  }
+
+  /// Locks any app from the Launcher App Drawer, creating a monitored entry if needed.
+  void lockInstalledAppForMinutes(InstalledApp installed, int minutes) {
+    var existing = findMonitoredByPackage(installed.packageNameAndroid);
+    if (existing == null) {
+      final createdId = installed.packageNameAndroid.replaceAll('.', '_');
+      existing = MonitoredApp(
+        id: createdId,
+        name: installed.name,
+        packageNameAndroid: installed.packageNameAndroid,
+        bundleIdIos: installed.packageNameAndroid,
+        category: AppCategory.social,
+        groupId: 'social-scroll',
+        usedMinutesToday: 0,
+        usedSecondsRemainder: 0,
+        opensToday: 0,
+        isSelected: true,
+      );
+      _apps = [..._apps, existing];
+    }
+    _pinnedEssentialPackages.remove(installed.packageNameAndroid);
+    lockAppForMinutes(existing.id, minutes);
+  }
+
+  /// Launches an installed app from the Launcher, blocking it if locked.
+  Future<void> launchFromLauncher(InstalledApp installed) async {
+    final monitored = findMonitoredByPackage(installed.packageNameAndroid);
+    if (monitored != null) {
+      final reason = getAppLockReason(monitored.id);
+      if (reason.isLocked) {
+        _lockedOverlayAppId = monitored.id;
+        notifyListeners();
+        return;
+      }
+      if (_permissions.isNativeBridgeAvailable) {
+        _apps = _apps
+            .map((a) =>
+                a.id == monitored.id ? a.copyWith(opensToday: a.opensToday + 1) : a)
+            .toList();
+        await _bridge.launchApp(installed.packageNameAndroid);
+        _syncRules();
+        notifyListeners();
+        return;
+      }
+      startSimulatedSession(monitored.id);
+      return;
+    }
+
+    if (_permissions.isNativeBridgeAvailable) {
+      await _bridge.launchApp(installed.packageNameAndroid);
+    } else {
+      _lastLaunchNotice =
+          'Opened ${installed.name} (Essential app — always allowed)';
+      notifyListeners();
+    }
+  }
+
+  void clearLaunchNotice() {
+    _lastLaunchNotice = null;
+    notifyListeners();
+  }
+
+  void startQuickFocus(int minutes) {
+    _activeSimulatedAppId = null;
+    _now = DateTime.now();
+    final candidateEnd = _now.add(Duration(minutes: minutes));
+    if (_quickFocusEndsAt == null || candidateEnd.isAfter(_quickFocusEndsAt!)) {
+      _quickFocusEndsAt = candidateEnd;
+    }
+    _syncRules();
+    notifyListeners();
+  }
+
+  /// Unbreakable: once Quick Focus starts, it cannot be stopped until time expires.
+  void stopQuickFocus() {
+    if (isQuickFocusActive) return;
+    _quickFocusEndsAt = null;
+    _syncRules();
+    notifyListeners();
+  }
+
+  void startSimulatedSession(String appId) {
+    final reason = getAppLockReason(appId);
+    if (reason.isLocked) {
+      _lockedOverlayAppId = appId;
+      notifyListeners();
+      return;
+    }
+    _apps = _apps
+        .map((a) => a.id == appId ? a.copyWith(opensToday: a.opensToday + 1) : a)
+        .toList();
+    _activeSimulatedAppId = appId;
+    notifyListeners();
+  }
+
+  void stopSimulatedSession() {
+    _activeSimulatedAppId = null;
+    notifyListeners();
+  }
+
+  void consumeAppSeconds(String appId, int seconds) {
+    _apps = _apps.map((app) {
+      if (app.id != appId) return app;
+      final nextSecs = app.usedSecondsRemainder + seconds;
+      final addedMins = nextSecs ~/ 60;
+      return app.copyWith(
+        usedMinutesToday: app.usedMinutesToday + addedMins,
+        usedSecondsRemainder: nextSecs % 60,
+      );
+    }).toList();
+
+    if (_activeSimulatedAppId == appId && getAppLockReason(appId).isLocked) {
+      _activeSimulatedAppId = null;
+      _lockedOverlayAppId = appId;
+    }
+    _syncRules();
+    notifyListeners();
+  }
+
+  void activateEmergencyUnlock() {
+    if (!_strictConfig.emergencyUnlockAllowed ||
+        _strictConfig.emergencyUsedToday ||
+        hasActiveTimedAppLock ||
+        isQuickFocusActive ||
+        hasActiveSchedule) {
+      return;
+    }
+    _strictConfig = _strictConfig.copyWith(emergencyUsedToday: true);
+    _emergencyUnlockEndsAt = DateTime.now().add(const Duration(minutes: 3));
+    _lockedOverlayAppId = null;
+    _now = DateTime.now();
+    notifyListeners();
+  }
+
+  void dismissLockedOverlay() {
+    _lockedOverlayAppId = null;
+    notifyListeners();
+  }
+
+  /// Blocked whenever any lock/timer is active so users cannot reset to bypass.
+  void resetDemoDay() {
+    if (isAnyLockActive) return;
+    _activeSimulatedAppId = null;
+    _lockedOverlayAppId = null;
+    _quickFocusEndsAt = null;
+    _emergencyUnlockEndsAt = null;
+    _appLockUntil.clear();
+    _strictConfig = _strictConfig.copyWith(emergencyUsedToday: false);
+    _apps = _apps
+        .map((a) => a.copyWith(
+              usedMinutesToday: 0,
+              usedSecondsRemainder: 0,
+              opensToday: 0,
+            ))
+        .toList();
+    _syncRules();
+    notifyListeners();
+  }
+
+  Future<void> refreshPermissions() => _refreshPermissions();
+
+  Future<bool> requestNativePermission(BlockerPermissionKind kind) async {
+    final ok = await _bridge.requestPermission(kind);
+    await _refreshPermissions();
+    return ok;
+  }
+
+  void _onTick() {
+    _now = DateTime.now();
+    _tickCount++;
+
+    if (_quickFocusEndsAt != null && !_now.isBefore(_quickFocusEndsAt!)) {
+      _quickFocusEndsAt = null;
+    }
+    if (_emergencyUnlockEndsAt != null &&
+        !_now.isBefore(_emergencyUnlockEndsAt!)) {
+      _emergencyUnlockEndsAt = null;
+    }
+    _appLockUntil.removeWhere((_, until) => !_now.isBefore(until));
+
+    if (_permissions.usageAccessGranted && _tickCount % 15 == 0) {
+      _syncNativeUsageStats();
+    }
+
+    if (_activeSimulatedAppId != null) {
+      consumeAppSeconds(_activeSimulatedAppId!, 15);
+      return;
+    }
+
+    notifyListeners();
+  }
+
+  Future<void> _syncNativeUsageStats() async {
+    final resetHour = _strictConfig.resetHour;
+    var since = DateTime(_now.year, _now.month, _now.day, resetHour);
+    if (since.isAfter(_now)) {
+      since = since.subtract(const Duration(days: 1));
+    }
+    final pkgs = _apps.map((a) => a.packageNameAndroid).toList();
+    final usageMap = await _bridge.getTodayUsageSeconds(
+      packageNames: pkgs,
+      sinceEpochMs: since.millisecondsSinceEpoch,
+    );
+    if (_disposed || usageMap == null || usageMap.isEmpty) return;
+
+    var changed = false;
+    _apps = _apps.map((app) {
+      final totalSecs = usageMap[app.packageNameAndroid];
+      if (totalSecs == null) return app;
+      final currentSecs = BudgetEngine.getAppTotalUsedSeconds(app);
+      if (totalSecs <= currentSecs) return app;
+      changed = true;
+      return app.copyWith(
+        usedMinutesToday: totalSecs ~/ 60,
+        usedSecondsRemainder: totalSecs % 60,
+      );
+    }).toList();
+
+    if (changed) {
+      _syncRules();
+      notifyListeners();
+    }
+  }
+
+  Future<void> _initNativeState() async {
+    await _restorePersistedRules();
+    await _refreshPermissions();
+    final nativeApps = await _bridge.getInstalledApps();
+    if (_disposed || nativeApps == null || nativeApps.isEmpty) return;
+    _installedApps = nativeApps;
+    notifyListeners();
+  }
+
+  Future<void> _restorePersistedRules() async {
+    final raw = await _bridge.loadSavedRules();
+    if (_disposed || raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      if (decoded['hasCompletedOnboarding'] == true) {
+        _hasCompletedOnboarding = true;
+      }
+      final wp = decoded['wallpaperStyle']?.toString();
+      if (wp != null) {
+        for (final style in WallpaperStyle.values) {
+          if (style.name == wp) {
+            _wallpaperStyle = style;
+            break;
+          }
+        }
+      }
+      final qfMs = decoded['quickFocusEndsAtMs'];
+      if (qfMs is int) {
+        final qfEnd = DateTime.fromMillisecondsSinceEpoch(qfMs);
+        if (_now.isBefore(qfEnd)) {
+          _quickFocusEndsAt = qfEnd;
+        }
+      }
+      final lockMap = decoded['appLockUntilMs'];
+      if (lockMap is Map) {
+        for (final entry in lockMap.entries) {
+          final ms = entry.value;
+          if (ms is int) {
+            final dt = DateTime.fromMillisecondsSinceEpoch(ms);
+            if (_now.isBefore(dt)) {
+              _appLockUntil[entry.key.toString()] = dt;
+            }
+          }
+        }
+      }
+      final savedGroups = decoded['groups'];
+      if (savedGroups is List) {
+        for (final g in savedGroups.whereType<Map>()) {
+          final id = g['id']?.toString();
+          final limit = g['dailyLimitMinutes'];
+          if (id != null && limit is int) {
+            for (var i = 0; i < _groups.length; i++) {
+              if (_groups[i].id == id) {
+                _groups[i] = _groups[i].copyWith(dailyLimitMinutes: limit);
+              }
+            }
+          }
+        }
+      }
+      final savedApps = decoded['apps'];
+      if (savedApps is List) {
+        final byId = <String, Map>{};
+        for (final item in savedApps.whereType<Map>()) {
+          final id = item['id']?.toString();
+          if (id != null) byId[id] = item;
+        }
+        _apps = _apps.map((a) {
+          final s = byId[a.id];
+          if (s == null) return a;
+          return a.copyWith(
+            isSelected: s['isSelected'] is bool ? s['isSelected'] as bool : a.isSelected,
+            usedMinutesToday: s['usedMinutesToday'] is int
+                ? s['usedMinutesToday'] as int
+                : a.usedMinutesToday,
+            usedSecondsRemainder: s['usedSecondsRemainder'] is int
+                ? s['usedSecondsRemainder'] as int
+                : a.usedSecondsRemainder,
+            opensToday: s['opensToday'] is int ? s['opensToday'] as int : a.opensToday,
+          );
+        }).toList();
+      }
+      notifyListeners();
+    } catch (_) {
+      // Ignore malformed persisted payload safely.
+    }
+  }
+
+  Future<void> _refreshPermissions() async {
+    final next = await _bridge.getPermissionStatus();
+    if (_disposed) return;
+    _permissions = next;
+    notifyListeners();
+  }
+
+  Future<void> _syncRules() async {
+    await _bridge.syncBlockingRules(
+      apps: _apps,
+      groups: _groups,
+      schedules: _schedules,
+      strictEnabled: _strictConfig.enabled,
+      hasCompletedOnboarding: _hasCompletedOnboarding,
+      wallpaperStyle: _wallpaperStyle.name,
+      appLockUntil: _appLockUntil,
+      quickFocusEndsAt: _quickFocusEndsAt,
+    );
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _ticker?.cancel();
+    super.dispose();
+  }
+}

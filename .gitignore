@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+dist/
+*.log
+.DS_Store
+
+minutelock_flutter/build/
+minutelock_flutter/.dart_tool/
+minutelock_flutter/.flutter-plugins-dependencies
+minutelock_flutter/android/.gradle/
+minutelock_flutter/android/app/debug/
+minutelock_flutter/android/app/profile/
+minutelock_flutter/android/app/release/
