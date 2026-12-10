@@ -6,8 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/liquid_glass.dart';
 
-/// Combines ColorOS 2x2 Large Folder (direct-launch icons) + OriginOS Atomic Widgets
-/// rendered with Apple Liquid Glass depth & specular rims.
+/// Combines genuine ColorOS/iOS 2x2 Large Glass Folder + OriginOS Focus Studio Widget.
 class AtomicWidgetsRow extends StatelessWidget {
   const AtomicWidgetsRow({
     super.key,
@@ -42,18 +41,49 @@ class AtomicWidgetsRow extends StatelessWidget {
 
     return Row(
       children: [
-        // ColorOS / iOS Liquid Glass Large Folder (direct-launch 4-up docklet)
+        // Real 2x2 ColorOS / iOS Large Folder
         Expanded(
           child: LiquidGlassSurface(
-            height: 112,
-            borderRadius: 22,
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            baseOpacity: 0.08,
-            highlightOpacity: 0.36,
+            height: 132,
+            borderRadius: 26,
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            baseOpacity: 0.12,
+            highlightOpacity: 0.42,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                Expanded(
+                  child: GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 1.55,
+                    ),
+                    itemCount: vaultApps.length,
+                    itemBuilder: (ctx, i) {
+                      final app = vaultApps[i];
+                      return Center(
+                        child: GestureDetector(
+                          onTap: () => controller.launchFromLauncher(app),
+                          child: Tooltip(
+                            message: app.name,
+                            child: AppBadge(
+                              appName: app.name,
+                              packageName: app.packageNameAndroid,
+                              iconBytes: app.iconBytes,
+                              size: 36,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 6),
                 GestureDetector(
                   onTap: onOpenDrawer,
                   child: Row(
@@ -62,53 +92,35 @@ class AtomicWidgetsRow extends StatelessWidget {
                       Text(
                         'Vault Folder',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.78),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
                         ),
                       ),
                       Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 10,
-                        color: Colors.white.withValues(alpha: 0.45),
+                        Icons.chevron_right_rounded,
+                        size: 14,
+                        color: Colors.white.withValues(alpha: 0.52),
                       ),
                     ],
                   ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final app in vaultApps)
-                      GestureDetector(
-                        onTap: () => controller.launchFromLauncher(app),
-                        child: Tooltip(
-                          message: app.name,
-                          child: AppBadge(
-                            appName: app.name,
-                            packageName: app.packageNameAndroid,
-                            iconBytes: app.iconBytes,
-                            size: 32,
-                          ),
-                        ),
-                      ),
-                  ],
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
 
-        // OriginOS Liquid Glass Atomic Kit: Ambient Audio + Focus Blocks + Zen
+        // OriginOS Liquid Glass Focus Studio Bento Card
         Expanded(
           child: LiquidGlassSurface(
-            height: 112,
-            borderRadius: 22,
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            baseOpacity: 0.08,
-            highlightOpacity: 0.36,
-            accentGlowColor: isAudio ? AppColors.emerald : null,
+            height: 132,
+            borderRadius: 26,
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            baseOpacity: 0.12,
+            highlightOpacity: 0.42,
+            accentGlowColor: isAudio ? AppColors.emerald : const Color(0xFF38BDF8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -118,8 +130,8 @@ class AtomicWidgetsRow extends StatelessWidget {
                     GestureDetector(
                       onTap: controller.toggleAmbientFocusAudio,
                       child: Container(
-                        width: 30,
-                        height: 30,
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
@@ -127,30 +139,30 @@ class AtomicWidgetsRow extends StatelessWidget {
                             end: Alignment.bottomRight,
                             colors: isAudio
                                 ? [
-                                    AppColors.emerald.withValues(alpha: 0.35),
-                                    AppColors.emerald.withValues(alpha: 0.14),
+                                    AppColors.emerald.withValues(alpha: 0.40),
+                                    AppColors.emerald.withValues(alpha: 0.16),
                                   ]
                                 : [
-                                    Colors.white.withValues(alpha: 0.16),
-                                    Colors.white.withValues(alpha: 0.06),
+                                    Colors.white.withValues(alpha: 0.20),
+                                    Colors.white.withValues(alpha: 0.08),
                                   ],
                           ),
                           border: Border.all(
                             color: isAudio
-                                ? AppColors.emerald.withValues(alpha: 0.6)
-                                : Colors.white.withValues(alpha: 0.22),
+                                ? AppColors.emerald.withValues(alpha: 0.72)
+                                : Colors.white.withValues(alpha: 0.28),
                           ),
                         ),
                         child: Icon(
                           isAudio
                               ? Icons.pause_rounded
                               : Icons.graphic_eq_rounded,
-                          size: 15,
-                          color: isAudio ? AppColors.emerald : Colors.white,
+                          size: 16,
+                          color: isAudio ? const Color(0xFF6EE7B7) : Colors.white,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: GestureDetector(
                         onTap: controller.incrementFocusCheckIn,
@@ -158,20 +170,22 @@ class AtomicWidgetsRow extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Focus Blocks',
+                              'FOCUS BLOCKS',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.62),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
+                                color: Colors.white.withValues(alpha: 0.58),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
                               ),
                             ),
+                            const SizedBox(height: 1),
                             Text(
                               '${controller.focusCheckIns} done (+1)',
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 12,
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -185,19 +199,19 @@ class AtomicWidgetsRow extends StatelessWidget {
                   onTap: () => controller.startZenMode(25),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          AppColors.emerald.withValues(alpha: 0.26),
-                          const Color(0xFF06B6D4).withValues(alpha: 0.16),
+                          AppColors.emerald.withValues(alpha: 0.34),
+                          const Color(0xFF06B6D4).withValues(alpha: 0.22),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: AppColors.emerald.withValues(alpha: 0.45),
+                        color: const Color(0xFF6EE7B7).withValues(alpha: 0.55),
                       ),
                     ),
                     alignment: Alignment.center,
@@ -205,15 +219,15 @@ class AtomicWidgetsRow extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.spa_outlined,
-                            size: 13, color: Color(0xFF6EE7B7)),
-                        SizedBox(width: 5),
+                            size: 14, color: Color(0xFF6EE7B7)),
+                        SizedBox(width: 6),
                         Text(
                           'Zen 25m',
                           style: TextStyle(
-                            color: Color(0xFFECFDF5),
-                            fontSize: 11,
+                            color: Colors.white,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
+                            letterSpacing: 0.2,
                           ),
                         ),
                       ],

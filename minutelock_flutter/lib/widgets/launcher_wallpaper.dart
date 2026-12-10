@@ -62,13 +62,13 @@ class _WallpaperPainter extends CustomPainter {
       intensity,
     ) = switch (style) {
       WallpaperStyle.iosLiquidGlass => (
-          const Color(0xFF070C1E),
-          const Color(0xFF050814),
-          const Color(0xFF03050B),
+          const Color(0xFF0B1437),
+          const Color(0xFF0A1128),
+          const Color(0xFF060919),
           const Color(0xFF38BDF8),
-          const Color(0xFF7C3AED),
-          const Color(0xFFF472B6),
-          1.0,
+          const Color(0xFF8B5CF6),
+          const Color(0xFFF43F5E),
+          1.28,
         ),
       WallpaperStyle.midnightAurora => (
           const Color(0xFF0B1328),

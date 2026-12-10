@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'models/minutelock_models.dart';
@@ -152,20 +153,83 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
           return ListenableBuilder(
             listenable: _controller,
             builder: (context, _) {
-              if (!_controller.hasCompletedOnboarding) {
-                return LauncherWallpaper(
+              final width = MediaQuery.sizeOf(context).width;
+              final height = MediaQuery.sizeOf(context).height;
+              final showDesktopPhoneFrame =
+                  kIsWeb && width > 560 && height > 640;
+              final isLockAccent = _controller.isQuickFocusActive ||
+                  _controller.hasActiveTimedAppLock;
+
+              Widget wrapScreen(Widget screen) {
+                final wrapped = LauncherWallpaper(
                   style: _controller.wallpaperStyle,
-                  child: OnboardingScreen(controller: _controller),
+                  isLockAccent: isLockAccent,
+                  child: screen,
                 );
+                if (!showDesktopPhoneFrame) return wrapped;
+
+                final frameHeight = (height - 32).clamp(620.0, 860.0);
+                final frameWidth = (frameHeight * 0.468).clamp(360.0, 412.0);
+                return Scaffold(
+                  backgroundColor: const Color(0xFF040508),
+                  body: Container(
+                    decoration: const BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment(0, -0.2),
+                        radius: 1.1,
+                        colors: [Color(0xFF10182E), Color(0xFF030407)],
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: frameWidth,
+                      height: frameHeight,
+                      padding: const EdgeInsets.all(9),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(52),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFF475569),
+                            Color(0xFF1E293B),
+                            Color(0xFF334155),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.24),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.75),
+                            blurRadius: 48,
+                            spreadRadius: 4,
+                            offset: const Offset(0, 24),
+                          ),
+                          BoxShadow(
+                            color: const Color(0xFF38BDF8).withValues(alpha: 0.10),
+                            blurRadius: 56,
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(44),
+                        child: wrapped,
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              if (!_controller.hasCompletedOnboarding) {
+                return wrapScreen(OnboardingScreen(controller: _controller));
               }
 
               final lockedApp = _controller.lockedOverlayApp;
               final lockedReason = _controller.lockedOverlayReason;
               final launchNotice = _controller.lastLaunchNotice;
-              final isLockAccent = _controller.isQuickFocusActive ||
-                  _controller.hasActiveTimedAppLock;
-              final width = MediaQuery.sizeOf(context).width;
-              final isWideViewport = width > 560;
+              final isWideViewport = !showDesktopPhoneFrame && width > 560;
 
               final content = Stack(
                 children: [
@@ -321,11 +385,7 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                     _goToPage(0);
                   }
                 },
-                child: LauncherWallpaper(
-                  style: _controller.wallpaperStyle,
-                  isLockAccent: isLockAccent,
-                  child: content,
-                ),
+                child: wrapScreen(content),
               );
             },
           );

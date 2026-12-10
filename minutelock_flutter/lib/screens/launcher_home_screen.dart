@@ -144,20 +144,38 @@ class LauncherHomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                    _GlassIconButton(
-                      tooltip: 'OxygenOS Shelf & Scout',
-                      icon: Icons.layers_outlined,
-                      onTap: () => showOxygenShelfSheet(
-                        context,
-                        controller: controller,
-                        onOpenSettings: onOpenSettings,
+                    LiquidGlassSurface(
+                      borderRadius: 999,
+                      blurSigma: 18,
+                      baseOpacity: 0.10,
+                      highlightOpacity: 0.36,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 5),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _TwinPillIcon(
+                            tooltip: 'OxygenOS Shelf & Scout',
+                            icon: Icons.layers_outlined,
+                            onTap: () => showOxygenShelfSheet(
+                              context,
+                              controller: controller,
+                              onOpenSettings: onOpenSettings,
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 14,
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                          _TwinPillIcon(
+                            tooltip: 'Settings & Budgets',
+                            icon: Icons.tune_rounded,
+                            onTap: onOpenSettings,
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    _GlassIconButton(
-                      tooltip: 'Settings & Budgets',
-                      icon: Icons.tune_rounded,
-                      onTap: onOpenSettings,
                     ),
                   ],
                 ),
@@ -215,19 +233,24 @@ class LauncherHomeScreen extends StatelessWidget {
                 ),
                 GestureDetector(
                   onTap: () => _showQuickFocusSheet(context),
-                  child: LiquidGlassSurface(
-                    borderRadius: 24,
-                    padding: const EdgeInsets.all(10),
-                    baseOpacity: 0.09,
-                    highlightOpacity: 0.38,
-                    accentGlowColor: gaugeColor,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          gaugeColor.withValues(alpha: 0.16),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
                     child: MiniBudgetGauge(
                       percentRemaining: summary.percentRemaining,
                       centerText: BudgetEngine.formatMinutesSeconds(
                           summary.totalRemainingSeconds),
                       subText: '${summary.percentRemaining}%',
                       accentColor: gaugeColor,
-                      size: 64,
+                      size: 72,
                       strokeWidth: 4.5,
                     ),
                   ),
@@ -273,7 +296,7 @@ class LauncherHomeScreen extends StatelessWidget {
 
                     return TactileAppTile(
                       app: app,
-                      iconSize: 48,
+                      iconSize: 52,
                       isLocked: isLocked,
                       isSimulating: isSimulating,
                       remainingSeconds: reason.remainingSeconds,
@@ -344,7 +367,7 @@ class LauncherHomeScreen extends StatelessWidget {
                   for (final app in dockApps)
                     TactileAppTile(
                       app: app,
-                      iconSize: 46,
+                      iconSize: 50,
                       showLabel: false,
                       isLocked: controller
                           .getPackageLockReason(app.packageNameAndroid)
@@ -552,8 +575,8 @@ class LauncherHomeScreen extends StatelessWidget {
   }
 }
 
-class _GlassIconButton extends StatelessWidget {
-  const _GlassIconButton({
+class _TwinPillIcon extends StatelessWidget {
+  const _TwinPillIcon({
     required this.tooltip,
     required this.icon,
     required this.onTap,
@@ -569,15 +592,11 @@ class _GlassIconButton extends StatelessWidget {
       message: tooltip,
       child: GestureDetector(
         onTap: onTap,
-        child: LiquidGlassSurface(
-          borderRadius: 999,
-          blurSigma: 16,
-          baseOpacity: 0.09,
-          highlightOpacity: 0.34,
-          padding: const EdgeInsets.all(8),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
           child: Icon(
             icon,
-            size: 17,
+            size: 16,
             color: Colors.white.withValues(alpha: 0.90),
           ),
         ),
