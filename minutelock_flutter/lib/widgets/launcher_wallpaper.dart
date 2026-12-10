@@ -1,13 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/minutelock_models.dart';
 
-/// Curated atmospheric wallpapers inspired by Pixel / Nothing OS launchers.
+/// Atmospheric multi-layer wallpapers crafted for Liquid Glass refraction.
 class LauncherWallpaper extends StatelessWidget {
   const LauncherWallpaper({
     super.key,
     required this.child,
-    this.style = WallpaperStyle.midnightAurora,
+    this.style = WallpaperStyle.iosLiquidGlass,
     this.isLockAccent = false,
   });
 
@@ -50,31 +52,50 @@ class _WallpaperPainter extends CustomPainter {
       return;
     }
 
-    final (topBase, midBase, bottomBase, primaryAura, secondaryAura, showDots) =
-        switch (style) {
-      WallpaperStyle.midnightAurora => (
-          const Color(0xFF0C101C),
-          const Color(0xFF070910),
-          const Color(0xFF040508),
+    final (
+      topBase,
+      midBase,
+      bottomBase,
+      auraOne,
+      auraTwo,
+      auraThree,
+      intensity,
+    ) = switch (style) {
+      WallpaperStyle.iosLiquidGlass => (
+          const Color(0xFF070C1E),
+          const Color(0xFF050814),
+          const Color(0xFF03050B),
           const Color(0xFF38BDF8),
+          const Color(0xFF7C3AED),
+          const Color(0xFFF472B6),
+          1.0,
+        ),
+      WallpaperStyle.midnightAurora => (
+          const Color(0xFF0B1328),
+          const Color(0xFF060A15),
+          const Color(0xFF030409),
+          const Color(0xFF0EA5E9),
           const Color(0xFF6366F1),
-          true,
+          const Color(0xFF2DD4BF),
+          0.85,
         ),
       WallpaperStyle.nothingMatrix => (
-          const Color(0xFF101114),
-          const Color(0xFF090A0D),
+          const Color(0xFF13151B),
+          const Color(0xFF0A0B0F),
           const Color(0xFF050507),
           const Color(0xFFE4E4E7),
           const Color(0xFF71717A),
-          true,
+          const Color(0xFF94A3B8),
+          0.55,
         ),
       WallpaperStyle.emeraldDusk => (
-          const Color(0xFF081412),
-          const Color(0xFF050B0A),
-          const Color(0xFF030605),
+          const Color(0xFF051814),
+          const Color(0xFF040D0C),
+          const Color(0xFF020605),
           const Color(0xFF10B981),
-          const Color(0xFF0EA5E9),
-          true,
+          const Color(0xFF06B6D4),
+          const Color(0xFF34D399),
+          0.90,
         ),
       WallpaperStyle.pureOled => (
           const Color(0xFF050507),
@@ -82,68 +103,109 @@ class _WallpaperPainter extends CustomPainter {
           const Color(0xFF000000),
           const Color(0xFFF43F5E),
           const Color(0xFFFB923C),
-          false,
+          const Color(0xFFF43F5E),
+          0.65,
         ),
     };
 
-    final basePaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [topBase, midBase, bottomBase],
-      ).createShader(baseRect);
-    canvas.drawRect(baseRect, basePaint);
+    canvas.drawRect(
+      baseRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [topBase, midBase, bottomBase],
+        ).createShader(baseRect),
+    );
 
-    final effectivePrimary =
-        isLockAccent ? const Color(0xFFF43F5E) : primaryAura;
-    final effectiveSecondary =
-        isLockAccent ? const Color(0xFFFB923C) : secondaryAura;
+    final c1 = isLockAccent ? const Color(0xFFF43F5E) : auraOne;
+    final c2 = isLockAccent ? const Color(0xFFFB7185) : auraTwo;
+    final c3 = isLockAccent ? const Color(0xFFFB923C) : auraThree;
 
-    final auraCenter = Offset(size.width * 0.84, size.height * 0.12);
-    final auraRadius = size.longestSide * 0.60;
+    // Sweeping upper luminous caustic wave (refraction backdrop for Clock & Widgets)
+    final p1 = Offset(size.width * 0.78, size.height * 0.16);
+    final r1 = size.longestSide * 0.62;
     canvas.drawCircle(
-      auraCenter,
-      auraRadius,
+      p1,
+      r1,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            effectivePrimary.withValues(
-              alpha: style == WallpaperStyle.nothingMatrix ? 0.14 : 0.24,
-            ),
-            effectivePrimary.withValues(alpha: 0.05),
+            c1.withValues(alpha: 0.34 * intensity),
+            c1.withValues(alpha: 0.10 * intensity),
             Colors.transparent,
           ],
           stops: const [0.0, 0.45, 1.0],
-        ).createShader(Rect.fromCircle(center: auraCenter, radius: auraRadius)),
+        ).createShader(Rect.fromCircle(center: p1, radius: r1)),
     );
 
-    final secCenter = Offset(size.width * 0.14, size.height * 0.82);
-    final secRadius = size.longestSide * 0.54;
+    // Mid-left violet/teal depth bloom behind Bento widgets
+    final p2 = Offset(size.width * 0.12, size.height * 0.42);
+    final r2 = size.longestSide * 0.56;
     canvas.drawCircle(
-      secCenter,
-      secRadius,
+      p2,
+      r2,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            effectiveSecondary.withValues(alpha: 0.18),
-            effectiveSecondary.withValues(alpha: 0.04),
+            c2.withValues(alpha: 0.28 * intensity),
+            c2.withValues(alpha: 0.08 * intensity),
             Colors.transparent,
           ],
-          stops: const [0.0, 0.50, 1.0],
-        ).createShader(Rect.fromCircle(center: secCenter, radius: secRadius)),
+          stops: const [0.0, 0.48, 1.0],
+        ).createShader(Rect.fromCircle(center: p2, radius: r2)),
     );
 
-    if (showDots) {
-      final dotAlpha = style == WallpaperStyle.nothingMatrix ? 0.06 : 0.032;
-      final dotPaint = Paint()
-        ..color = Colors.white.withValues(alpha: dotAlpha)
-        ..style = PaintingStyle.fill;
-      const step = 20.0;
-      for (double y = 20; y < size.height * 0.62; y += step) {
-        for (double x = 16; x < size.width; x += step) {
-          canvas.drawCircle(Offset(x, y), 1.0, dotPaint);
-        }
-      }
+    // Lower prism catchlight right behind the Floating Liquid Glass Dock
+    final p3 = Offset(size.width * 0.62, size.height * 0.88);
+    final r3 = size.longestSide * 0.52;
+    canvas.drawCircle(
+      p3,
+      r3,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            c3.withValues(alpha: 0.24 * intensity),
+            c3.withValues(alpha: 0.06 * intensity),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.52, 1.0],
+        ).createShader(Rect.fromCircle(center: p3, radius: r3)),
+    );
+
+    // Delicate diagonal glass silk ribbon
+    if (style != WallpaperStyle.pureOled) {
+      final path = Path()
+        ..moveTo(-size.width * 0.15, size.height * 0.56)
+        ..quadraticBezierTo(
+          size.width * 0.42,
+          size.height * 0.22,
+          size.width * 1.15,
+          size.height * 0.46,
+        )
+        ..lineTo(size.width * 1.15, size.height * 0.68)
+        ..quadraticBezierTo(
+          size.width * 0.45,
+          size.height * 0.38,
+          -size.width * 0.15,
+          size.height * 0.74,
+        )
+        ..close();
+
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              c1.withValues(alpha: 0.11 * intensity),
+              c3.withValues(alpha: 0.08 * intensity),
+              Colors.transparent,
+            ],
+            transform: const GradientRotation(math.pi / 12),
+          ).createShader(baseRect),
+      );
     }
   }
 

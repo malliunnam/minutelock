@@ -5,6 +5,7 @@ import '../services/budget_engine.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/liquid_glass.dart';
 
 /// 3-step end-to-end Onboarding flow: Welcome -> Choose Apps & Cap -> Permissions & Launch.
 class OnboardingScreen extends StatefulWidget {
@@ -186,19 +187,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.shield_outlined,
-              color: AppColors.emerald,
-              size: 30,
+          LiquidGlassSurface(
+            width: 60,
+            height: 60,
+            borderRadius: 20,
+            blurSigma: 20,
+            baseOpacity: 0.11,
+            highlightOpacity: 0.42,
+            accentGlowColor: AppColors.emerald,
+            child: const Center(
+              child: Icon(
+                Icons.shield_outlined,
+                color: AppColors.emerald,
+                size: 30,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -355,18 +357,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Container(
+          LiquidGlassSurface(
             width: double.infinity,
-            constraints: const BoxConstraints(maxHeight: 210),
+            borderRadius: 22,
+            blurSigma: 18,
+            baseOpacity: 0.07,
+            highlightOpacity: 0.30,
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.09),
-              ),
-            ),
-            child: apps.isEmpty
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 210),
+              child: apps.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                     child: Center(
@@ -451,6 +451,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ],
                     ),
                   ),
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           const Text(
@@ -501,13 +502,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Container(
+          LiquidGlassSurface(
+            borderRadius: 20,
+            blurSigma: 16,
+            baseOpacity: 0.08,
+            highlightOpacity: 0.30,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-            ),
             child: Row(
               children: [
                 const Expanded(
@@ -686,19 +686,15 @@ class _PermissionCard extends StatelessWidget {
             ? 'Enable'
             : 'Preview';
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       onTap: isNative ? onTap : null,
-      child: Container(
+      child: LiquidGlassSurface(
+        borderRadius: 20,
+        blurSigma: 18,
+        baseOpacity: 0.08,
+        highlightOpacity: 0.34,
+        accentGlowColor: granted ? AppColors.emerald : null,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: granted
-                ? AppColors.emerald.withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.10),
-          ),
-        ),
         child: Row(
           children: [
             Expanded(

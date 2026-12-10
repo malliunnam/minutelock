@@ -5,6 +5,7 @@ import '../services/budget_engine.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/lock_duration_sheet.dart';
 import '../widgets/tactile_app_tile.dart';
 
@@ -194,15 +195,12 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
               _filter == _DrawerFilter.all &&
               pinnedStrip.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
-            Container(
+            LiquidGlassSurface(
+              borderRadius: 22,
+              blurSigma: 18,
+              baseOpacity: 0.08,
+              highlightOpacity: 0.32,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                ),
-              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -315,15 +313,12 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
             category: entry.key,
             apps: entry.value,
           ),
-          child: Container(
+          child: LiquidGlassSurface(
+            borderRadius: 24,
+            blurSigma: 20,
+            baseOpacity: 0.09,
+            highlightOpacity: 0.36,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.11),
-              ),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

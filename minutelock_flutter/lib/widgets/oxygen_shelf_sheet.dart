@@ -1,9 +1,12 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/minutelock_models.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/liquid_glass.dart';
 
 /// Opens the OxygenOS-inspired Shelf with OnePlus Scout Universal Search,
 /// editable Quick Note card, Focus Stats, and Zen Space launcher.
@@ -76,13 +79,30 @@ class _OxygenShelfContentState extends State<_OxygenShelfContent> {
       minChildSize: 0.50,
       maxChildSize: 0.92,
       builder: (context, scrollController) {
-        return Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF0C0F16),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-          ),
-          child: ListView(
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF141B2D).withValues(alpha: 0.82),
+                    const Color(0xFF090D16).withValues(alpha: 0.94),
+                  ],
+                ),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(30)),
+                border: Border(
+                  top: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.28),
+                    width: 1.1,
+                  ),
+                ),
+              ),
+              child: ListView(
             controller: scrollController,
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
@@ -185,15 +205,12 @@ class _OxygenShelfContentState extends State<_OxygenShelfContent> {
               const SizedBox(height: 14),
 
               // OxygenOS Shelf Card 1: Focus & Saved Stats
-              Container(
+              LiquidGlassSurface(
+                borderRadius: 22,
+                enableBlur: false,
+                baseOpacity: 0.08,
+                highlightOpacity: 0.34,
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.10),
-                  ),
-                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -254,15 +271,12 @@ class _OxygenShelfContentState extends State<_OxygenShelfContent> {
               const SizedBox(height: 12),
 
               // OxygenOS Shelf Card 2: Quick Note Scratchpad
-              Container(
+              LiquidGlassSurface(
+                borderRadius: 22,
+                enableBlur: false,
+                baseOpacity: 0.08,
+                highlightOpacity: 0.34,
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.10),
-                  ),
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -297,6 +311,8 @@ class _OxygenShelfContentState extends State<_OxygenShelfContent> {
                 ),
               ),
             ],
+          ),
+        ),
           ),
         );
       },

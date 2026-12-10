@@ -54,22 +54,35 @@ class _DynamicFluidIslandState extends State<DynamicFluidIsland> {
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
         padding: EdgeInsets.symmetric(
-          horizontal: _expanded ? 14 : 12,
-          vertical: _expanded ? 12 : 7,
+          horizontal: _expanded ? 14 : 13,
+          vertical: _expanded ? 12 : 8,
         ),
         decoration: BoxDecoration(
-          color: const Color(0xFF0A0C12).withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(_expanded ? 22 : 999),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFF0F131D).withValues(alpha: 0.90),
+              const Color(0xFF07090F).withValues(alpha: 0.94),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(_expanded ? 24 : 999),
           border: Border.all(
             color: isQuickFocus
-                ? AppColors.crimson.withValues(alpha: 0.45)
-                : Colors.white.withValues(alpha: 0.14),
+                ? AppColors.crimson.withValues(alpha: 0.55)
+                : Colors.white.withValues(alpha: 0.24),
+            width: 1.0,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              color: Colors.black.withValues(alpha: 0.52),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: dotColor.withValues(alpha: 0.16),
+              blurRadius: 14,
+              spreadRadius: -4,
             ),
           ],
         ),
@@ -81,11 +94,17 @@ class _DynamicFluidIslandState extends State<DynamicFluidIsland> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 7,
-                  height: 7,
+                  width: 8,
+                  height: 8,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: dotColor,
+                    boxShadow: [
+                      BoxShadow(
+                        color: dotColor.withValues(alpha: 0.65),
+                        blurRadius: 8,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),

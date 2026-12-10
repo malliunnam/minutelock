@@ -27,23 +27,25 @@ class AppBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = size * 0.28;
+    final squircleShape = ContinuousRectangleBorder(
+      borderRadius: BorderRadius.circular(size * 0.42),
+    );
     final spec = _resolveBrandSpec(packageName, appName);
 
     Widget iconBody;
     if (iconBytes != null && iconBytes!.isNotEmpty) {
-      iconBody = ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
+      iconBody = ClipPath(
+        clipper: ShapeBorderClipper(shape: squircleShape),
         child: Image.memory(
           iconBytes!,
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _buildVectorTile(spec, radius),
+          errorBuilder: (_, _, _) => _buildVectorTile(spec, squircleShape),
         ),
       );
     } else {
-      iconBody = _buildVectorTile(spec, radius);
+      iconBody = _buildVectorTile(spec, squircleShape);
     }
 
     return SizedBox(
@@ -54,19 +56,26 @@ class AppBadge extends StatelessWidget {
         children: [
           AnimatedOpacity(
             duration: const Duration(milliseconds: 200),
-            opacity: isLocked ? 0.34 : 1.0,
+            opacity: isLocked ? 0.36 : 1.0,
             child: Container(
               width: size,
               height: size,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(radius),
-                boxShadow: isLocked
+              decoration: ShapeDecoration(
+                shape: squircleShape,
+                shadows: isLocked
                     ? null
                     : [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
+                          color: Colors.black.withValues(alpha: 0.44),
+                          blurRadius: 14,
+                          spreadRadius: -2,
+                          offset: const Offset(0, 7),
+                        ),
+                        BoxShadow(
+                          color: spec.gradient.first.withValues(alpha: 0.18),
                           blurRadius: 12,
-                          offset: const Offset(0, 5),
+                          spreadRadius: -3,
+                          offset: const Offset(0, 3),
                         ),
                       ],
               ),
@@ -120,38 +129,76 @@ class AppBadge extends StatelessWidget {
     return '${secs}s';
   }
 
-  Widget _buildVectorTile(_BrandIconSpec spec, double radius) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: spec.gradient,
+  Widget _buildVectorTile(_BrandIconSpec spec, ContinuousRectangleBorder shape) {
+    return ClipPath(
+      clipper: ShapeBorderClipper(shape: shape),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: spec.gradient,
+          ),
         ),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.14),
-          width: 0.8,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Subtle iOS specular top sheen
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.26),
+                    Colors.white.withValues(alpha: 0.04),
+                    Colors.black.withValues(alpha: 0.16),
+                  ],
+                  stops: const [0.0, 0.42, 1.0],
+                ),
+              ),
+            ),
+            // Specular edge bevel
+            Container(
+              decoration: ShapeDecoration(
+                shape: ContinuousRectangleBorder(
+                  borderRadius: shape.borderRadius,
+                  side: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    width: 0.9,
+                  ),
+                ),
+              ),
+            ),
+            Center(
+              child: spec.letterMark != null
+                  ? Text(
+                      spec.letterMark!,
+                      style: TextStyle(
+                        color: spec.fgColor,
+                        fontSize: size * 0.44,
+                        fontWeight: FontWeight.w900,
+                        height: 1.0,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withValues(alpha: 0.28),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Icon(
+                      spec.icon ?? Icons.apps_rounded,
+                      size: size * 0.52,
+                      color: spec.fgColor,
+                    ),
+            ),
+          ],
         ),
       ),
-      alignment: Alignment.center,
-      child: spec.letterMark != null
-          ? Text(
-              spec.letterMark!,
-              style: TextStyle(
-                color: spec.fgColor,
-                fontSize: size * 0.44,
-                fontWeight: FontWeight.w900,
-                height: 1.0,
-              ),
-            )
-          : Icon(
-              spec.icon ?? Icons.apps_rounded,
-              size: size * 0.52,
-              color: spec.fgColor,
-            ),
     );
   }
 

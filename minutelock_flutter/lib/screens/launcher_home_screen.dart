@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
 import '../widgets/atomic_widgets_row.dart';
 import '../widgets/dynamic_fluid_island.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/lock_duration_sheet.dart';
 import '../widgets/oxygen_shelf_sheet.dart';
 import '../widgets/tactile_app_tile.dart';
@@ -143,38 +144,29 @@ class LauncherHomeScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                    IconButton(
+                    _GlassIconButton(
                       tooltip: 'OxygenOS Shelf & Scout',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => showOxygenShelfSheet(
+                      icon: Icons.layers_outlined,
+                      onTap: () => showOxygenShelfSheet(
                         context,
                         controller: controller,
                         onOpenSettings: onOpenSettings,
                       ),
-                      icon: Icon(
-                        Icons.layers_outlined,
-                        size: 19,
-                        color: Colors.white.withValues(alpha: 0.78),
-                      ),
                     ),
-                    IconButton(
+                    const SizedBox(width: 6),
+                    _GlassIconButton(
                       tooltip: 'Settings & Budgets',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: onOpenSettings,
-                      icon: Icon(
-                        Icons.tune_rounded,
-                        size: 19,
-                        color: Colors.white.withValues(alpha: 0.78),
-                      ),
+                      icon: Icons.tune_rounded,
+                      onTap: onOpenSettings,
                     ),
                   ],
                 ),
               ],
             ),
 
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
 
-            // Floating Clock + Focus Gauge Widget directly on Wallpaper
+            // Sculptural Home Clock + Liquid Glass Focus Dial Card
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -184,22 +176,38 @@ class LauncherHomeScreen extends StatelessWidget {
                     children: [
                       Text(
                         timeStr,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 56,
+                          fontSize: 60,
                           fontWeight: FontWeight.w200,
-                          letterSpacing: -2.2,
-                          height: 0.95,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          letterSpacing: -2.6,
+                          height: 0.92,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          shadows: [
+                            Shadow(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.72),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+                      const SizedBox(height: 8),
+                      LiquidGlassSurface(
+                        borderRadius: 999,
+                        blurSigma: 14,
+                        baseOpacity: 0.07,
+                        highlightOpacity: 0.28,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        child: Text(
+                          '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.86),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.1,
+                          ),
                         ),
                       ),
                     ],
@@ -207,15 +215,12 @@ class LauncherHomeScreen extends StatelessWidget {
                 ),
                 GestureDetector(
                   onTap: () => _showQuickFocusSheet(context),
-                  child: Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                    ),
+                  child: LiquidGlassSurface(
+                    borderRadius: 24,
+                    padding: const EdgeInsets.all(10),
+                    baseOpacity: 0.09,
+                    highlightOpacity: 0.38,
+                    accentGlowColor: gaugeColor,
                     child: MiniBudgetGauge(
                       percentRemaining: summary.percentRemaining,
                       centerText: BudgetEngine.formatMinutesSeconds(
@@ -223,7 +228,7 @@ class LauncherHomeScreen extends StatelessWidget {
                       subText: '${summary.percentRemaining}%',
                       accentColor: gaugeColor,
                       size: 64,
-                      strokeWidth: 4,
+                      strokeWidth: 4.5,
                     ),
                   ),
                 ),
@@ -289,27 +294,33 @@ class LauncherHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 6),
 
-            // Swipe-Up Search / All Apps Cue
+            // iOS-style Frosted Search / All Apps Pill Cue
             Center(
               child: GestureDetector(
                 onTap: onOpenDrawer,
-                child: Padding(
+                child: LiquidGlassSurface(
+                  borderRadius: 999,
+                  blurSigma: 16,
+                  baseOpacity: 0.08,
+                  highlightOpacity: 0.30,
                   padding:
-                      const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
-                  child: Column(
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.keyboard_arrow_up_rounded,
-                        size: 18,
-                        color: Colors.white.withValues(alpha: 0.55),
+                        Icons.search_rounded,
+                        size: 13,
+                        color: Colors.white.withValues(alpha: 0.78),
                       ),
+                      const SizedBox(width: 5),
                       Text(
                         'All Apps',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.55),
-                          fontSize: 11,
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 0.4,
+                          letterSpacing: 0.3,
                         ),
                       ),
                     ],
@@ -318,25 +329,22 @@ class LauncherHomeScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
 
-            // Frosted Glass Bottom Launcher Dock (4 Core Icons)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
-                ),
-              ),
+            // Floating iOS Liquid Glass Bottom Launcher Dock (4 Core Icons)
+            LiquidGlassSurface(
+              borderRadius: 28,
+              blurSigma: 26,
+              baseOpacity: 0.11,
+              highlightOpacity: 0.44,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   for (final app in dockApps)
                     TactileAppTile(
                       app: app,
-                      iconSize: 44,
+                      iconSize: 46,
                       showLabel: false,
                       isLocked: controller
                           .getPackageLockReason(app.packageNameAndroid)
@@ -361,10 +369,10 @@ class LauncherHomeScreen extends StatelessWidget {
             // System Home Pill Indicator
             Center(
               child: Container(
-                width: 92,
+                width: 96,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.24),
+                  color: Colors.white.withValues(alpha: 0.32),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -540,6 +548,40 @@ class LauncherHomeScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _GlassIconButton extends StatelessWidget {
+  const _GlassIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: LiquidGlassSurface(
+          borderRadius: 999,
+          blurSigma: 16,
+          baseOpacity: 0.09,
+          highlightOpacity: 0.34,
+          padding: const EdgeInsets.all(8),
+          child: Icon(
+            icon,
+            size: 17,
+            color: Colors.white.withValues(alpha: 0.90),
+          ),
+        ),
+      ),
     );
   }
 }

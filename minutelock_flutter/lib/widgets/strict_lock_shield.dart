@@ -6,6 +6,7 @@ import '../models/minutelock_models.dart';
 import '../services/budget_engine.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/liquid_glass.dart';
 
 class StrictLockShield extends StatefulWidget {
   const StrictLockShield({
@@ -165,14 +166,14 @@ class _StrictLockShieldState extends State<StrictLockShield> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      Container(
+                      LiquidGlassSurface(
                         width: double.infinity,
+                        borderRadius: 24,
+                        blurSigma: 22,
+                        baseOpacity: 0.08,
+                        highlightOpacity: 0.32,
+                        accentGlowColor: AppColors.crimson,
                         padding: const EdgeInsets.all(AppSpacing.lg),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                          border: Border.all(color: AppColors.borderSubtle),
-                        ),
                         child: Column(
                           children: [
                             const Text(
@@ -189,9 +190,9 @@ class _StrictLockShieldState extends State<StrictLockShield> {
                               remainingText,
                               style: const TextStyle(
                                 color: AppColors.textPrimary,
-                                fontSize: 40,
-                                fontWeight: FontWeight.w300,
-                                letterSpacing: -1,
+                                fontSize: 44,
+                                fontWeight: FontWeight.w200,
+                                letterSpacing: -1.4,
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
@@ -208,15 +209,14 @@ class _StrictLockShieldState extends State<StrictLockShield> {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      Container(
+                      LiquidGlassSurface(
                         width: double.infinity,
+                        borderRadius: 18,
+                        blurSigma: 18,
+                        baseOpacity: 0.06,
+                        highlightOpacity: 0.24,
                         padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.md, vertical: 14),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(color: AppColors.borderSubtle),
-                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [

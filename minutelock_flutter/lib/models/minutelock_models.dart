@@ -48,9 +48,10 @@ enum AppLibraryCategory {
 }
 
 enum WallpaperStyle {
+  iosLiquidGlass('iOS Liquid Glass'),
   midnightAurora('Midnight Aurora'),
-  nothingMatrix('Nothing Matrix'),
-  emeraldDusk('Emerald Dusk'),
+  nothingMatrix('Studio Titanium'),
+  emeraldDusk('Emerald Mist'),
   pureOled('Pure OLED');
 
   const WallpaperStyle(this.label);

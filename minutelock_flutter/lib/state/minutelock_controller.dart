@@ -29,7 +29,7 @@ class MinuteLockController extends ChangeNotifier {
   int _tickCount = 0;
   bool _disposed = false;
   bool _hasCompletedOnboarding;
-  WallpaperStyle _wallpaperStyle = WallpaperStyle.midnightAurora;
+  WallpaperStyle _wallpaperStyle = WallpaperStyle.iosLiquidGlass;
 
   List<MonitoredApp> _apps = DefaultState.apps();
   List<InstalledApp> _installedApps = DefaultState.installedApps();

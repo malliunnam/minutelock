@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
 
-/// ColorOS Smart Sidebar edge handle + floating quick-tool capsule.
+/// ColorOS Smart Sidebar edge handle + floating liquid glass quick-tool capsule.
 class ColorOsSmartSidebar extends StatefulWidget {
   const ColorOsSmartSidebar({
     super.key,
@@ -62,22 +63,14 @@ class _ColorOsSmartSidebarState extends State<ColorOsSmartSidebar> {
               ),
             )
           else
-            Container(
+            LiquidGlassSurface(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF10141E).withValues(alpha: 0.94),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.55),
-                    blurRadius: 20,
-                  ),
-                ],
-              ),
+              borderRadius: 26,
+              blurSigma: 24,
+              baseOpacity: 0.12,
+              highlightOpacity: 0.38,
+              tintColor: const Color(0xFFE2E8F0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -119,21 +112,21 @@ class _ColorOsSmartSidebarState extends State<ColorOsSmartSidebar> {
                     label: 'Rules',
                     onTap: () {
                       setState(() => _open = false);
-                      widget.onOpenSettings();
-                    },
+                    widget.onOpenSettings();
+                  },
+                ),
+                const SizedBox(height: 4),
+                GestureDetector(
+                  onTap: () => setState(() => _open = false),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: Colors.white.withValues(alpha: 0.55),
                   ),
-                  const SizedBox(height: 4),
-                  GestureDetector(
-                    onTap: () => setState(() => _open = false),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: Colors.white.withValues(alpha: 0.55),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
         ],
       ),
     );

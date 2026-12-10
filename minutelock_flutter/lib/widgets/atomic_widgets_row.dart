@@ -4,8 +4,10 @@ import '../models/minutelock_models.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/liquid_glass.dart';
 
-/// Combines ColorOS 2x2 Large Folder (direct-launch icons) + OriginOS Atomic Widgets.
+/// Combines ColorOS 2x2 Large Folder (direct-launch icons) + OriginOS Atomic Widgets
+/// rendered with Apple Liquid Glass depth & specular rims.
 class AtomicWidgetsRow extends StatelessWidget {
   const AtomicWidgetsRow({
     super.key,
@@ -40,63 +42,57 @@ class AtomicWidgetsRow extends StatelessWidget {
 
     return Row(
       children: [
-        // ColorOS / OriginOS 2x2 Large Folder (directly tappable icons!)
+        // ColorOS / iOS Liquid Glass Large Folder (direct-launch 4-up docklet)
         Expanded(
-          child: Container(
-            height: 116,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.11),
-              ),
-            ),
+          child: LiquidGlassSurface(
+            height: 112,
+            borderRadius: 22,
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            baseOpacity: 0.08,
+            highlightOpacity: 0.36,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                GestureDetector(
+                  onTap: onOpenDrawer,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Vault Folder',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 10,
+                        color: Colors.white.withValues(alpha: 0.45),
+                      ),
+                    ],
+                  ),
+                ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Vault Folder',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.68),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: onOpenDrawer,
-                      child: Icon(
-                        Icons.open_in_full_rounded,
-                        size: 11,
-                        color: Colors.white.withValues(alpha: 0.45),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      for (final app in vaultApps)
-                        GestureDetector(
-                          onTap: () => controller.launchFromLauncher(app),
-                          child: Tooltip(
-                            message: app.name,
-                            child: AppBadge(
-                              appName: app.name,
-                              packageName: app.packageNameAndroid,
-                              iconBytes: app.iconBytes,
-                              size: 34,
-                            ),
+                    for (final app in vaultApps)
+                      GestureDetector(
+                        onTap: () => controller.launchFromLauncher(app),
+                        child: Tooltip(
+                          message: app.name,
+                          child: AppBadge(
+                            appName: app.name,
+                            packageName: app.packageNameAndroid,
+                            iconBytes: app.iconBytes,
+                            size: 32,
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -104,18 +100,15 @@ class AtomicWidgetsRow extends StatelessWidget {
         ),
         const SizedBox(width: 10),
 
-        // OriginOS Atomic Kit: Ambient Audio + Focus Habit Check-in + 1-Tap Zen
+        // OriginOS Liquid Glass Atomic Kit: Ambient Audio + Focus Blocks + Zen
         Expanded(
-          child: Container(
-            height: 116,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.11),
-              ),
-            ),
+          child: LiquidGlassSurface(
+            height: 112,
+            borderRadius: 22,
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            baseOpacity: 0.08,
+            highlightOpacity: 0.36,
+            accentGlowColor: isAudio ? AppColors.emerald : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -125,13 +118,28 @@ class AtomicWidgetsRow extends StatelessWidget {
                     GestureDetector(
                       onTap: controller.toggleAmbientFocusAudio,
                       child: Container(
-                        width: 28,
-                        height: 28,
+                        width: 30,
+                        height: 30,
                         decoration: BoxDecoration(
-                          color: isAudio
-                              ? AppColors.emerald.withValues(alpha: 0.22)
-                              : Colors.white.withValues(alpha: 0.10),
                           shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: isAudio
+                                ? [
+                                    AppColors.emerald.withValues(alpha: 0.35),
+                                    AppColors.emerald.withValues(alpha: 0.14),
+                                  ]
+                                : [
+                                    Colors.white.withValues(alpha: 0.16),
+                                    Colors.white.withValues(alpha: 0.06),
+                                  ],
+                          ),
+                          border: Border.all(
+                            color: isAudio
+                                ? AppColors.emerald.withValues(alpha: 0.6)
+                                : Colors.white.withValues(alpha: 0.22),
+                          ),
                         ),
                         child: Icon(
                           isAudio
@@ -153,7 +161,7 @@ class AtomicWidgetsRow extends StatelessWidget {
                               'Focus Blocks',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.65),
+                                color: Colors.white.withValues(alpha: 0.62),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -173,36 +181,42 @@ class AtomicWidgetsRow extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(
-                  width: double.infinity,
-                  child: GestureDetector(
-                    onTap: () => controller.startZenMode(25),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
-                      decoration: BoxDecoration(
-                        color: AppColors.emerald.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.emerald.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.spa_outlined,
-                              size: 13, color: AppColors.emerald),
-                          SizedBox(width: 5),
-                          Text(
-                            'Zen 25m',
-                            style: TextStyle(
-                              color: AppColors.emerald,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                GestureDetector(
+                  onTap: () => controller.startZenMode(25),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppColors.emerald.withValues(alpha: 0.26),
+                          const Color(0xFF06B6D4).withValues(alpha: 0.16),
                         ],
                       ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.emerald.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.spa_outlined,
+                            size: 13, color: Color(0xFF6EE7B7)),
+                        SizedBox(width: 5),
+                        Text(
+                          'Zen 25m',
+                          style: TextStyle(
+                            color: Color(0xFFECFDF5),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
