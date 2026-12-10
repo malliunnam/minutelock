@@ -48,19 +48,33 @@ class _ColorOsSmartSidebarState extends State<ColorOsSmartSidebar> {
                 }
               },
               child: Tooltip(
-                message: 'Smart Sidebar',
+                message: 'ColorOS Smart Sidebar',
                 child: Container(
-                  width: 14,
-                  height: 54,
+                  width: 20,
+                  height: 68,
                   alignment: Alignment.centerRight,
                   child: Container(
-                    width: 4,
-                    height: 44,
+                    width: 6,
+                    height: 54,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.35),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.58),
+                          const Color(0xFF38BDF8).withValues(alpha: 0.65),
+                          Colors.white.withValues(alpha: 0.45),
+                        ],
+                      ),
                       borderRadius: const BorderRadius.horizontal(
                         left: Radius.circular(999),
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF38BDF8).withValues(alpha: 0.35),
+                          blurRadius: 10,
+                        ),
+                      ],
                     ),
                   ),
                 ),

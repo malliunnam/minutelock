@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
@@ -9,10 +11,23 @@ import 'screens/onboarding_screen.dart';
 import 'state/minutelock_controller.dart';
 import 'theme/app_theme.dart';
 import 'widgets/coloros_smart_sidebar.dart';
+import 'widgets/ios_control_center.dart';
 import 'widgets/launcher_wallpaper.dart';
 import 'widgets/oxygen_shelf_sheet.dart';
 import 'widgets/strict_lock_shield.dart';
 import 'widgets/zen_space_overlay.dart';
+
+class LauncherScrollBehavior extends MaterialScrollBehavior {
+  const LauncherScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+}
 
 void main() {
   runApp(const MinuteLockApp());
@@ -94,6 +109,24 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
     );
   }
 
+  void _openZenStudio(BuildContext navContext) {
+    showZenSpaceStudioSheet(
+      navContext,
+      onStartZenMinutes: _controller.startZenMode,
+    );
+  }
+
+  void _openControlCenter(BuildContext navContext) {
+    showIosControlCenter(
+      navContext,
+      controller: _controller,
+      onOpenZenStudio: () => _openZenStudio(navContext),
+      onOpenShelf: () => _openShelf(navContext),
+      onOpenSettings: () => _openSettings(navContext),
+      onOpenWallpaperPicker: () => _showWallpaperPicker(navContext),
+    );
+  }
+
   void _showWallpaperPicker(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -160,6 +193,7 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
     return MaterialApp(
       title: 'MinuteLock Launcher',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const LauncherScrollBehavior(),
       theme: buildMinuteLockTheme(),
       home: Builder(
         builder: (navContext) {
@@ -346,6 +380,11 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                                         navContext),
                                                 onJumpHorizontalPage:
                                                     _goToHorizontalPage,
+                                                onOpenControlCenter: () =>
+                                                    _openControlCenter(
+                                                        navContext),
+                                                onOpenZenStudio: () =>
+                                                    _openZenStudio(navContext),
                                               ),
                                               IosAppLibraryPage(
                                                 controller: _controller,
@@ -375,7 +414,7 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                       _openSettings(navContext),
                                   autofocusSearch: true,
                                 ),
-                                onStartZen: () => _controller.startZenMode(25),
+                                onStartZen: () => _openZenStudio(navContext),
                                 onOpenQuickNote: () => showOxygenShelfSheet(
                                   navContext,
                                   controller: _controller,

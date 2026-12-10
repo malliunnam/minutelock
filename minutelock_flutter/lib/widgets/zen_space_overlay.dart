@@ -1,7 +1,212 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../services/budget_engine.dart';
 import '../theme/app_theme.dart';
+import '../widgets/liquid_glass.dart';
+
+/// Opens OxygenOS Zen Space Studio before locking in an unbreakable session.
+void showZenSpaceStudioSheet(
+  BuildContext context, {
+  required ValueChanged<int> onStartZenMinutes,
+}) {
+  var selectedMins = 25;
+  var selectedThemeIdx = 0;
+  const themes = [
+    ('Deep Forest', Color(0xFF10B981), 'Leaves & wind calm • Phone & SMS allowed'),
+    ('Ocean Horizon', Color(0xFF38BDF8), 'Tide breathing rhythm • Phone & SMS allowed'),
+    ('Midnight Quiet', Color(0xFFA78BFA), 'Zero distraction • Phone & SMS allowed'),
+  ];
+
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetCtx) {
+      return StatefulBuilder(
+        builder: (context, setModalState) {
+          final activeTheme = themes[selectedThemeIdx];
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(22, 16, 22, 28),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      activeTheme.$2.withValues(alpha: 0.22),
+                      const Color(0xFF070B12).withValues(alpha: 0.96),
+                    ],
+                  ),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(30)),
+                  border: Border(
+                    top: BorderSide(
+                      color: activeTheme.$2.withValues(alpha: 0.48),
+                      width: 1.1,
+                    ),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.28),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Icon(Icons.spa_outlined,
+                              color: activeTheme.$2, size: 22),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'OxygenOS Zen Space',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        activeTheme.$3,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.72),
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          for (var i = 0; i < themes.length; i++)
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () =>
+                                    setModalState(() => selectedThemeIdx = i),
+                                child: Container(
+                                  margin: EdgeInsets.only(
+                                      right: i == themes.length - 1 ? 0 : 8),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: selectedThemeIdx == i
+                                        ? themes[i].$2.withValues(alpha: 0.24)
+                                        : Colors.white.withValues(alpha: 0.06),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: selectedThemeIdx == i
+                                          ? themes[i].$2
+                                          : Colors.white
+                                              .withValues(alpha: 0.12),
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    themes[i].$1.split(' ').last,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          for (final mins in const [15, 25, 45, 60])
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () =>
+                                    setModalState(() => selectedMins = mins),
+                                child: Container(
+                                  margin: EdgeInsets.only(
+                                      right: mins == 60 ? 0 : 8),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 11),
+                                  decoration: BoxDecoration(
+                                    color: selectedMins == mins
+                                        ? Colors.white
+                                        : Colors.white.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    '${mins}m',
+                                    style: TextStyle(
+                                      color: selectedMins == mins
+                                          ? Colors.black
+                                          : Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: LiquidGlassSurface(
+                          borderRadius: 999,
+                          enableBlur: false,
+                          baseOpacity: 0.14,
+                          highlightOpacity: 0.45,
+                          accentGlowColor: activeTheme.$2,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () {
+                              Navigator.of(sheetCtx).pop();
+                              onStartZenMinutes(selectedMins);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 15),
+                              child: Center(
+                                child: Text(
+                                  'Begin ${selectedMins}m Unbreakable Zen',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
 
 /// OxygenOS Zen Space inspired full-screen calm mode (unbreakable until 00:00).
 /// Phone calls and text messages remain allowed in every mode.

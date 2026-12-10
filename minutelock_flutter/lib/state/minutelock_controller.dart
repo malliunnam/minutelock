@@ -30,6 +30,7 @@ class MinuteLockController extends ChangeNotifier {
   bool _disposed = false;
   bool _hasCompletedOnboarding;
   WallpaperStyle _wallpaperStyle = WallpaperStyle.iosLiquidGlass;
+  OsLauncherPreset _osPreset = OsLauncherPreset.hybrid;
 
   List<MonitoredApp> _apps = DefaultState.apps();
   List<InstalledApp> _installedApps = DefaultState.installedApps();
@@ -67,6 +68,7 @@ class MinuteLockController extends ChangeNotifier {
 
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
   WallpaperStyle get wallpaperStyle => _wallpaperStyle;
+  OsLauncherPreset get osPreset => _osPreset;
   List<MonitoredApp> get apps => List.unmodifiable(_apps);
   List<InstalledApp> get installedApps => List.unmodifiable(_installedApps);
   List<BudgetGroup> get groups => List.unmodifiable(_groups);
@@ -160,6 +162,12 @@ class MinuteLockController extends ChangeNotifier {
 
   void setWallpaperStyle(WallpaperStyle style) {
     _wallpaperStyle = style;
+    _syncRules();
+    notifyListeners();
+  }
+
+  void setOsPreset(OsLauncherPreset preset) {
+    _osPreset = preset;
     _syncRules();
     notifyListeners();
   }

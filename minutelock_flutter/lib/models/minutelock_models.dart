@@ -58,6 +58,17 @@ enum WallpaperStyle {
   final String label;
 }
 
+enum OsLauncherPreset {
+  hybrid('Hybrid Flagship'),
+  iosGlass('iOS 26 Glass'),
+  oxygenOs('OxygenOS 15'),
+  colorOs('ColorOS 15'),
+  originOs('OriginOS 5');
+
+  const OsLauncherPreset(this.label);
+  final String label;
+}
+
 class InstalledApp {
   const InstalledApp({
     required this.name,

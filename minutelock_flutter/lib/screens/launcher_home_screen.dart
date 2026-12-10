@@ -21,6 +21,8 @@ class LauncherHomeScreen extends StatelessWidget {
     required this.onOpenSettings,
     required this.onOpenWallpaperPicker,
     this.onJumpHorizontalPage,
+    this.onOpenControlCenter,
+    this.onOpenZenStudio,
   });
 
   final MinuteLockController controller;
@@ -28,6 +30,8 @@ class LauncherHomeScreen extends StatelessWidget {
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenWallpaperPicker;
   final ValueChanged<int>? onJumpHorizontalPage;
+  final VoidCallback? onOpenControlCenter;
+  final VoidCallback? onOpenZenStudio;
 
   @override
   Widget build(BuildContext context) {
@@ -120,8 +124,11 @@ class LauncherHomeScreen extends StatelessWidget {
                 controller: controller,
                 onOpenSettings: onOpenSettings,
               ),
-              onStartZen: () => controller.startZenMode(25),
+              onStartZen: () => onOpenZenStudio != null
+                  ? onOpenZenStudio!()
+                  : controller.startZenMode(25),
               onOpenSettings: onOpenSettings,
+              onOpenControlCenter: onOpenControlCenter,
             ),
 
             if (controller.permissions.isNativeBridgeAvailable &&
@@ -144,7 +151,7 @@ class LauncherHomeScreen extends StatelessWidget {
 
             const SizedBox(height: AppSpacing.sm),
 
-            // Sculptural Home Clock + Liquid Glass Focus Dial Card
+            // Sculptural Hero Clock (OxygenOS Red-1 / OriginOS / iOS Glass) + Focus Dial
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -152,41 +159,60 @@ class LauncherHomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        timeStr,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 54,
-                          fontWeight: FontWeight.w200,
-                          letterSpacing: -2.4,
-                          height: 0.92,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          shadows: [
-                            Shadow(
-                              color: Colors.black.withValues(alpha: 0.45),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
+                      _HeroOsClock(
+                        timeStr: timeStr,
+                        preset: controller.osPreset,
                       ),
                       const SizedBox(height: 8),
-                      LiquidGlassSurface(
-                        borderRadius: 999,
-                        blurSigma: 14,
-                        baseOpacity: 0.07,
-                        highlightOpacity: 0.28,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        child: Text(
-                          '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.86),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.1,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          LiquidGlassSurface(
+                            borderRadius: 999,
+                            blurSigma: 14,
+                            baseOpacity: 0.08,
+                            highlightOpacity: 0.30,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            child: Text(
+                              '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                        ),
+                          if (onOpenControlCenter != null)
+                            GestureDetector(
+                              onTap: onOpenControlCenter,
+                              child: LiquidGlassSurface(
+                                borderRadius: 999,
+                                blurSigma: 14,
+                                baseOpacity: 0.10,
+                                highlightOpacity: 0.36,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 4),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.tune_rounded,
+                                        size: 11, color: Colors.white),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Control',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -363,7 +389,31 @@ class LauncherHomeScreen extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+
+            // 3 Horizontal Desktop Dots (Shelf • Home • App Library)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var idx = 0; idx < 3; idx++)
+                  GestureDetector(
+                    onTap: () => onJumpHorizontalPage?.call(idx),
+                    child: Container(
+                      width: idx == 1 ? 16 : 6,
+                      height: 5,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        color: idx == 1
+                            ? Colors.white.withValues(alpha: 0.85)
+                            : Colors.white.withValues(alpha: 0.28),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+
+            const SizedBox(height: 6),
 
             // Floating iOS Liquid Glass Bottom Launcher Dock (4 Core Icons)
             LiquidGlassSurface(
@@ -582,6 +632,58 @@ class LauncherHomeScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _HeroOsClock extends StatelessWidget {
+  const _HeroOsClock({
+    required this.timeStr,
+    required this.preset,
+  });
+
+  final String timeStr;
+  final OsLauncherPreset preset;
+
+  @override
+  Widget build(BuildContext context) {
+    final useOnePlusRedOne = preset == OsLauncherPreset.oxygenOs ||
+        preset == OsLauncherPreset.hybrid;
+    final useBoldOrigin = preset == OsLauncherPreset.originOs;
+
+    final baseStyle = TextStyle(
+      color: Colors.white,
+      fontSize: 54,
+      fontWeight: useBoldOrigin ? FontWeight.w600 : FontWeight.w200,
+      letterSpacing: useBoldOrigin ? -1.8 : -2.4,
+      height: 0.92,
+      fontFeatures: const [FontFeature.tabularFigures()],
+      shadows: [
+        Shadow(
+          color: Colors.black.withValues(alpha: 0.45),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    );
+
+    if (!useOnePlusRedOne) {
+      return Text(timeStr, style: baseStyle);
+    }
+
+    return RichText(
+      text: TextSpan(
+        style: baseStyle,
+        children: [
+          for (final ch in timeStr.split(''))
+            TextSpan(
+              text: ch,
+              style: ch == '1'
+                  ? baseStyle.copyWith(color: const Color(0xFFEB0028))
+                  : null,
+            ),
+        ],
+      ),
     );
   }
 }

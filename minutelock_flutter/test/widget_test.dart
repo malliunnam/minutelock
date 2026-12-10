@@ -232,20 +232,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('3 done (+1)'), findsOneWidget);
 
-      // Expand Dynamic Fluid Island
+      // Expand Dynamic Fluid Island (floating top overlay)
       await tester.tap(find.text('MinuteLock • 4d'));
       await tester.pumpAndSettle();
       expect(find.text('Focus Audio'), findsOneWidget);
       expect(find.text('Rules'), findsOneWidget);
 
       // Open OxygenOS Shelf & Scout via Dynamic Island
-      await tester.tap(find.text('Shelf').first);
+      await tester.tap(find.text('Shelf').last);
       await tester.pumpAndSettle();
       expect(find.text('Shelf & Scout'), findsOneWidget);
       expect(find.text('SHELF QUICK NOTE'), findsOneWidget);
 
-      // Close Shelf via drag down or navigator pop and open App Drawer -> iOS Library
+      // Close Shelf and verify iOS Control Center opens cleanly
       Navigator.of(tester.element(find.text('Shelf & Scout'))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Control'));
+      await tester.pumpAndSettle();
+      expect(find.text('Launcher OS Style'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Launcher OS Style'))).pop();
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('All Apps'));
