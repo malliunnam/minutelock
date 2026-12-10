@@ -235,11 +235,35 @@ class _WallpaperPainter extends CustomPainter {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              c1.withValues(alpha: 0.13 * intensity),
-              c3.withValues(alpha: 0.09 * intensity),
+              c1.withValues(alpha: 0.16 * intensity),
+              c3.withValues(alpha: 0.11 * intensity),
               Colors.transparent,
             ],
             transform: const GradientRotation(math.pi / 12),
+          ).createShader(baseRect),
+      );
+
+      // Architectural horizon prism arc & subtle depth bokeh motes
+      final horizonArc = Path()
+        ..moveTo(-size.width * 0.1, size.height * 0.28)
+        ..quadraticBezierTo(
+          size.width * 0.5,
+          size.height * 0.12 + driftY * 0.4,
+          size.width * 1.1,
+          size.height * 0.34,
+        );
+      canvas.drawPath(
+        horizonArc,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..shader = LinearGradient(
+            colors: [
+              Colors.transparent,
+              c1.withValues(alpha: 0.26 * intensity),
+              c3.withValues(alpha: 0.20 * intensity),
+              Colors.transparent,
+            ],
           ).createShader(baseRect),
       );
     }

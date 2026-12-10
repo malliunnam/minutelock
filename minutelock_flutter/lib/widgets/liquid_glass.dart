@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Apple Liquid Glass inspired container with squircle geometry,
-/// frosted backdrop blur, luminous sheen, and directional specular rim.
+/// Crystal-cut Apple Liquid Glass surface with squircle geometry,
+/// multi-stop frosted refraction, inner catchlight sheen, and directional specular rim.
 class LiquidGlassSurface extends StatelessWidget {
   const LiquidGlassSurface({
     super.key,
@@ -11,11 +11,11 @@ class LiquidGlassSurface extends StatelessWidget {
     this.borderRadius = 24,
     this.padding,
     this.margin,
-    this.blurSigma = 22,
+    this.blurSigma = 26,
     this.enableBlur = true,
     this.tintColor = Colors.white,
-    this.baseOpacity = 0.08,
-    this.highlightOpacity = 0.34,
+    this.baseOpacity = 0.10,
+    this.highlightOpacity = 0.40,
     this.accentGlowColor,
     this.width,
     this.height,
@@ -49,11 +49,12 @@ class LiquidGlassSurface extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            tintColor.withValues(alpha: baseOpacity + 0.06),
-            tintColor.withValues(alpha: baseOpacity * 0.55),
-            tintColor.withValues(alpha: baseOpacity * 0.90),
+            tintColor.withValues(alpha: baseOpacity + 0.08),
+            tintColor.withValues(alpha: baseOpacity * 0.45),
+            const Color(0xFF060913).withValues(alpha: 0.22),
+            tintColor.withValues(alpha: baseOpacity * 0.85),
           ],
-          stops: const [0.0, 0.52, 1.0],
+          stops: const [0.0, 0.36, 0.72, 1.0],
         ),
       ),
       child: child,
@@ -71,6 +72,27 @@ class LiquidGlassSurface extends StatelessWidget {
             )
           else
             innerSurface,
+          // Subtle inner crystal top reflection band
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 22,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: highlightOpacity * 0.24),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(
@@ -92,15 +114,15 @@ class LiquidGlassSurface extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.42),
-            blurRadius: 24,
+            color: Colors.black.withValues(alpha: 0.50),
+            blurRadius: 28,
             spreadRadius: -4,
-            offset: const Offset(0, 12),
+            offset: const Offset(0, 14),
           ),
           if (accentGlowColor != null)
             BoxShadow(
-              color: accentGlowColor!.withValues(alpha: 0.16),
-              blurRadius: 22,
+              color: accentGlowColor!.withValues(alpha: 0.20),
+              blurRadius: 24,
               spreadRadius: -4,
               offset: const Offset(0, 4),
             ),
@@ -128,22 +150,22 @@ class _SpecularRimPainter extends CustomPainter {
       borderRadius: BorderRadius.circular(borderRadius),
     );
     final rect = Offset.zero & size;
-    final path = shape.getOuterPath(rect.deflate(0.6));
+    final path = shape.getOuterPath(rect.deflate(0.65));
 
     final rimColor = accentColor ?? Colors.white;
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.15
+      ..strokeWidth = 1.25
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          rimColor.withValues(alpha: highlightOpacity),
-          Colors.white.withValues(alpha: 0.08),
-          Colors.white.withValues(alpha: 0.03),
-          rimColor.withValues(alpha: highlightOpacity * 0.45),
+          Colors.white.withValues(alpha: (highlightOpacity * 1.25).clamp(0.0, 0.72)),
+          rimColor.withValues(alpha: highlightOpacity * 0.42),
+          Colors.white.withValues(alpha: 0.05),
+          rimColor.withValues(alpha: highlightOpacity * 0.55),
         ],
-        stops: const [0.0, 0.35, 0.72, 1.0],
+        stops: const [0.0, 0.28, 0.68, 1.0],
       ).createShader(rect);
 
     canvas.drawPath(path, paint);

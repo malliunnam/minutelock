@@ -176,30 +176,23 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 GestureDetector(
                   onTap: () => _openExpandedFolder(
                     context,
                     title: 'Vault Folder',
                     apps: folderApps,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Vault Folder',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.84),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  child: Center(
+                    child: Text(
+                      'Vault Folder',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.70),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
                       ),
-                      Icon(
-                        Icons.open_in_full_rounded,
-                        size: 11,
-                        color: Colors.white.withValues(alpha: 0.52),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],

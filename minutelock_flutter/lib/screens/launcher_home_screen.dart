@@ -137,62 +137,55 @@ class LauncherHomeScreen extends StatelessWidget {
                         timeStr: timeStr,
                         preset: controller.osPreset,
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          LiquidGlassSurface(
-                            borderRadius: 999,
-                            blurSigma: 14,
-                            baseOpacity: 0.08,
-                            highlightOpacity: 0.30,
+                      if (isEditMode)
+                        GestureDetector(
+                          onTap: () => controller.setEditHomeMode(false),
+                          child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            child: Text(
-                              '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
+                                horizontal: 12, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              'Done Editing',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.88),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
+                                color: Colors.black,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                          if (isEditMode)
-                            GestureDetector(
-                              onTap: () => controller.setEditHomeMode(false),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 11, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: const Text(
-                                  'Done Editing',
-                                  style: TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            )
-                          else if (onOpenControlCenter != null) ...[
-                            GestureDetector(
-                              onTap: onOpenControlCenter,
-                              child: LiquidGlassSurface(
-                                borderRadius: 999,
-                                blurSigma: 14,
-                                baseOpacity: 0.10,
-                                highlightOpacity: 0.36,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 4),
+                        )
+                      else if (onOpenControlCenter != null)
+                        LiquidGlassSurface(
+                          borderRadius: 999,
+                          blurSigma: 16,
+                          baseOpacity: 0.10,
+                          highlightOpacity: 0.36,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              GestureDetector(
+                                onTap: onOpenControlCenter,
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.tune_rounded,
-                                        size: 11, color: Colors.white),
+                                        size: 11.5, color: Colors.white),
                                     SizedBox(width: 4),
                                     Text(
                                       'Control',
@@ -205,33 +198,32 @@ class LauncherHomeScreen extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                            ),
-                            GestureDetector(
-                              onTap: () => showLauncherGuideSheet(
-                                context,
-                                onOpenShelf: () =>
-                                    onJumpHorizontalPage?.call(0),
-                                onOpenLibrary: () =>
-                                    onJumpHorizontalPage?.call(2),
-                                onOpenDrawer: onOpenDrawer,
-                                onOpenControlCenter: onOpenControlCenter!,
-                                onOpenZenStudio: onOpenZenStudio ??
-                                    () => controller.startZenMode(25),
-                                onStartRearrange: () =>
-                                    controller.setEditHomeMode(true),
+                              Container(
+                                width: 1,
+                                height: 12,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                color: Colors.white.withValues(alpha: 0.20),
                               ),
-                              child: LiquidGlassSurface(
-                                borderRadius: 999,
-                                blurSigma: 14,
-                                baseOpacity: 0.10,
-                                highlightOpacity: 0.36,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 9, vertical: 4),
+                              GestureDetector(
+                                onTap: () => showLauncherGuideSheet(
+                                  context,
+                                  onOpenShelf: () =>
+                                      onJumpHorizontalPage?.call(0),
+                                  onOpenLibrary: () =>
+                                      onJumpHorizontalPage?.call(2),
+                                  onOpenDrawer: onOpenDrawer,
+                                  onOpenControlCenter: onOpenControlCenter!,
+                                  onOpenZenStudio: onOpenZenStudio ??
+                                      () => controller.startZenMode(25),
+                                  onStartRearrange: () =>
+                                      controller.setEditHomeMode(true),
+                                ),
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.help_outline_rounded,
-                                        size: 11, color: Color(0xFF6EE7B7)),
+                                        size: 11.5, color: Color(0xFF6EE7B7)),
                                     SizedBox(width: 4),
                                     Text(
                                       'Guide',
@@ -244,10 +236,9 @@ class LauncherHomeScreen extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                            ),
-                          ],
-                        ],
-                      ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -428,33 +419,24 @@ class LauncherHomeScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
 
-            // iOS Page Indicators (Shelf • Home • Library) + Search / All Apps Pill
+            // Unified Clean Navigation Row (← Shelf • All Apps • Library →)
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 GestureDetector(
                   onTap: () => onJumpHorizontalPage?.call(0),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.layers_outlined,
-                          size: 12,
-                          color: Colors.white.withValues(alpha: 0.55),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '← Shelf',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.80),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    child: Text(
+                      '← Shelf',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.78),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -462,18 +444,18 @@ class LauncherHomeScreen extends StatelessWidget {
                   onTap: onOpenDrawer,
                   child: LiquidGlassSurface(
                     borderRadius: 999,
-                    blurSigma: 16,
-                    baseOpacity: 0.10,
-                    highlightOpacity: 0.36,
+                    blurSigma: 18,
+                    baseOpacity: 0.11,
+                    highlightOpacity: 0.42,
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.search_rounded,
                           size: 13,
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: Colors.white.withValues(alpha: 0.90),
                         ),
                         const SizedBox(width: 5),
                         const Text(
@@ -482,7 +464,7 @@ class LauncherHomeScreen extends StatelessWidget {
                             color: Colors.white,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
+                            letterSpacing: 0.2,
                           ),
                         ),
                       ],
@@ -492,70 +474,37 @@ class LauncherHomeScreen extends StatelessWidget {
                 GestureDetector(
                   onTap: () => onJumpHorizontalPage?.call(2),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    child: Row(
-                      children: [
-                        Text(
-                          'Library →',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.80),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.apps_rounded,
-                          size: 12,
-                          color: Colors.white.withValues(alpha: 0.55),
-                        ),
-                      ],
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    child: Text(
+                      'Library →',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.78),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 4),
+            const SizedBox(height: 10),
 
-            // 3 Horizontal Desktop Dots (Shelf • Home • App Library)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var idx = 0; idx < 3; idx++)
-                  GestureDetector(
-                    onTap: () => onJumpHorizontalPage?.call(idx),
-                    child: Container(
-                      width: idx == 1 ? 16 : 6,
-                      height: 5,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        color: idx == 1
-                            ? Colors.white.withValues(alpha: 0.85)
-                            : Colors.white.withValues(alpha: 0.28),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-
-            const SizedBox(height: 6),
-
-            // Floating iOS Liquid Glass Bottom Launcher Dock (4 Core Icons)
+            // Signature Deep-Blur Floating iOS Liquid Glass Dock (4 Core Icons)
             LiquidGlassSurface(
-              borderRadius: 28,
-              blurSigma: 26,
-              baseOpacity: 0.11,
-              highlightOpacity: 0.44,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              borderRadius: 30,
+              blurSigma: 30,
+              baseOpacity: 0.12,
+              highlightOpacity: 0.48,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   for (final app in dockApps)
                     TactileAppTile(
                       app: app,
-                      iconSize: 46,
+                      iconSize: 48,
                       showLabel: false,
                       isLocked: controller
                           .getPackageLockReason(app.packageNameAndroid)
