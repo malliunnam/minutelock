@@ -172,8 +172,11 @@ class NativeBlockerBridge {
     required bool strictEnabled,
     required bool hasCompletedOnboarding,
     String wallpaperStyle = 'midnightAurora',
+    String quickNote = '',
+    int focusCheckIns = 0,
     Map<String, DateTime> appLockUntil = const {},
     DateTime? quickFocusEndsAt,
+    DateTime? zenEndsAt,
   }) async {
     final lockedUntilMs = <String, int>{
       for (final entry in appLockUntil.entries)
@@ -186,8 +189,11 @@ class NativeBlockerBridge {
       'strictEnabled': strictEnabled,
       'hasCompletedOnboarding': hasCompletedOnboarding,
       'wallpaperStyle': wallpaperStyle,
+      'quickNote': quickNote,
+      'focusCheckIns': focusCheckIns,
       'appLockUntilMs': lockedUntilMs,
       'quickFocusEndsAtMs': quickFocusEndsAt?.millisecondsSinceEpoch,
+      'zenEndsAtMs': zenEndsAt?.millisecondsSinceEpoch,
     });
     try {
       await channel.invokeMethod<void>('syncRules', {'payloadJson': payload});

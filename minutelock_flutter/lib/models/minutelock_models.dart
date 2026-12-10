@@ -4,6 +4,49 @@ import 'package:material_ui/material_ui.dart';
 
 enum AppCategory { social, video, gaming, news }
 
+enum DrawerViewMode { grid, library }
+
+enum AppLibraryCategory {
+  socialAndVideo('Social & Video'),
+  essentials('Communication & Essentials'),
+  productivity('Productivity & Finance'),
+  mediaAndWeb('Media & Utilities');
+
+  const AppLibraryCategory(this.title);
+  final String title;
+
+  static AppLibraryCategory classify(InstalledApp app) {
+    final p = app.packageNameAndroid.toLowerCase();
+    final n = app.name.toLowerCase();
+    if (p.contains('instagram') ||
+        p.contains('youtube') ||
+        p.contains('twitter') ||
+        p.contains('reddit') ||
+        p.contains('netflix') ||
+        n.contains('instagram') ||
+        n.contains('youtube')) {
+      return AppLibraryCategory.socialAndVideo;
+    }
+    if (p.contains('dialer') ||
+        p.contains('messaging') ||
+        p.contains('whatsapp') ||
+        p.contains('camera') ||
+        n == 'phone' ||
+        n == 'messages') {
+      return AppLibraryCategory.essentials;
+    }
+    if (p.contains('paisa') ||
+        p.contains('maps') ||
+        p.contains('keep') ||
+        p.contains('deskclock') ||
+        n.contains('pay') ||
+        n == 'notes') {
+      return AppLibraryCategory.productivity;
+    }
+    return AppLibraryCategory.mediaAndWeb;
+  }
+}
+
 enum WallpaperStyle {
   midnightAurora('Midnight Aurora'),
   nothingMatrix('Nothing Matrix'),

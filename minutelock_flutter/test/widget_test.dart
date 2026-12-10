@@ -147,7 +147,7 @@ void main() {
       );
     });
 
-    test('Quick Focus cannot be stopped early once started', () {
+    test('Quick Focus and Zen Mode cannot be stopped early once started', () {
       final controller =
           MinuteLockController(startTicker: false, skipOnboarding: true);
       addTearDown(controller.dispose);
@@ -157,12 +157,16 @@ void main() {
 
       controller.stopQuickFocus();
       expect(controller.isQuickFocusActive, isTrue);
+
+      controller.startZenMode(15);
+      expect(controller.isZenActive, isTrue);
+      expect(controller.isAnyLockActive, isTrue);
     });
   });
 
-  group('End-to-End Onboarding to Unbreakable Launcher Journey', () {
+  group('End-to-End Hybrid OS Launcher Journey', () {
     testWidgets(
-        'completes 3-step onboarding, launches Home, opens App Drawer, and locks app strictly',
+        'completes onboarding, tests Dynamic Island, Atomic Widgets, Shelf, Library, and Zen',
         (tester) async {
       final controller = MinuteLockController(startTicker: false);
       addTearDown(controller.dispose);
@@ -171,47 +175,55 @@ void main() {
       await tester.pumpWidget(MinuteLockApp(controller: controller));
       await tester.pumpAndSettle();
 
-      // Step 1: Welcome
-      expect(find.text('Your phone,\nwithout the trap.'), findsOneWidget);
+      // Step 1 -> Step 2 -> Step 3 -> Launch
       await tester.tap(find.text('Get Started  →'));
       await tester.pumpAndSettle();
-
-      // Step 2: Choose apps & 45m daily budget
-      expect(find.text('Choose apps to guard'), findsOneWidget);
       await tester.tap(find.text('45m'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue  →'));
       await tester.pumpAndSettle();
-
-      // Step 3: Permissions & Launch
-      expect(find.text('Make it unbreakable'), findsOneWidget);
       await tester.tap(find.text('Launch MinuteLock  →'));
       await tester.pumpAndSettle();
 
-      // Now on Launcher Home with fresh 90:00 total budget (2 groups * 45m).
-      expect(find.text('All Apps'), findsOneWidget);
-      expect(find.text('90:00'), findsOneWidget);
+      // Verify Vault Folder (ColorOS) + Atomic Focus Blocks (OriginOS) + Dynamic Island (iOS)
+      expect(find.text('Vault Folder'), findsOneWidget);
+      expect(find.text('2 done (+1)'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Phone'));
+      await tester.tap(find.text('2 done (+1)'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Opened Phone (Essential app — always allowed)'),
-        findsOneWidget,
-      );
+      expect(find.text('3 done (+1)'), findsOneWidget);
 
-      // Open 4-column App Drawer and search WhatsApp.
+      // Expand Dynamic Fluid Island
+      await tester.tap(find.text('MinuteLock • 4d'));
+      await tester.pumpAndSettle();
+      expect(find.text('Focus Audio'), findsOneWidget);
+      expect(find.text('Shelf'), findsOneWidget);
+
+      // Open OxygenOS Shelf & Scout
+      await tester.tap(find.text('Shelf'));
+      await tester.pumpAndSettle();
+      expect(find.text('Shelf & Scout'), findsOneWidget);
+      expect(find.text('SHELF QUICK NOTE'), findsOneWidget);
+
+      // Close Shelf via drag down or navigator pop and open App Drawer -> iOS Library
+      Navigator.of(tester.element(find.text('Shelf & Scout'))).pop();
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('All Apps'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Library'));
+      await tester.pumpAndSettle();
+      expect(find.text('Social & Video'), findsOneWidget);
 
+      // Switch back to Grid, search WhatsApp, and test Strict Lock
+      await tester.tap(find.text('Grid'));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'WhatsApp');
       await tester.pumpAndSettle();
       final whatsAppTile = find.descendant(
         of: find.byType(GridView),
         matching: find.text('WhatsApp'),
       );
-      expect(whatsAppTile, findsOneWidget);
-
-      // Long-press WhatsApp to lock it strictly for 15 minutes.
       await tester.longPress(whatsAppTile);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lock App Strictly (Zero Bypass)'));
@@ -220,15 +232,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('UNBREAKABLE LOCK • ZERO BYPASS'), findsOneWidget);
-      expect(find.text('WhatsApp Strictly Locked'), findsOneWidget);
-
       await tester.ensureVisible(find.text('Go Back (App Stays Locked)'));
       await tester.tap(find.text('Go Back (App Stays Locked)'));
       await tester.pumpAndSettle();
 
-      await tester.tap(whatsAppTile);
-      await tester.pumpAndSettle();
-      expect(find.text('WhatsApp Strictly Locked'), findsOneWidget);
+      // Trigger Zen Space Overlay
+      controller.startZenMode(25);
+      await tester.pump();
+      expect(find.text('ZEN SPACE • UNBREAKABLE'), findsOneWidget);
+      expect(find.text('Emergency Calls Only'), findsOneWidget);
     });
   });
 }

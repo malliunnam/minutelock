@@ -52,11 +52,16 @@ class MinuteLockController extends ChangeNotifier {
   );
 
   DateTime? _quickFocusEndsAt;
+  DateTime? _zenEndsAt;
   DateTime? _emergencyUnlockEndsAt;
   final Map<String, DateTime> _appLockUntil = {};
   String? _activeSimulatedAppId;
   String? _lockedOverlayAppId;
   String? _lastLaunchNotice;
+  String _quickNote = 'Finish key task before checking social apps.';
+  int _focusCheckIns = 2;
+  bool _isAmbientFocusAudioOn = false;
+  DrawerViewMode _drawerViewMode = DrawerViewMode.grid;
   DateTime _now = DateTime.now();
 
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
@@ -69,9 +74,14 @@ class MinuteLockController extends ChangeNotifier {
   List<DailyInsight> get weeklyInsights => List.unmodifiable(_weeklyInsights);
   BlockerPermissionStatus get permissions => _permissions;
   DateTime? get quickFocusEndsAt => _quickFocusEndsAt;
+  DateTime? get zenEndsAt => _zenEndsAt;
   DateTime? get emergencyUnlockEndsAt => _emergencyUnlockEndsAt;
   String? get activeSimulatedAppId => _activeSimulatedAppId;
   String? get lastLaunchNotice => _lastLaunchNotice;
+  String get quickNote => _quickNote;
+  int get focusCheckIns => _focusCheckIns;
+  bool get isAmbientFocusAudioOn => _isAmbientFocusAudioOn;
+  DrawerViewMode get drawerViewMode => _drawerViewMode;
   DateTime get now => _now;
 
   void completeOnboarding({
@@ -116,6 +126,43 @@ class MinuteLockController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setDrawerViewMode(DrawerViewMode mode) {
+    _drawerViewMode = mode;
+    notifyListeners();
+  }
+
+  void updateQuickNote(String text) {
+    _quickNote = text;
+    _syncRules();
+    notifyListeners();
+  }
+
+  void incrementFocusCheckIn() {
+    _focusCheckIns++;
+    _syncRules();
+    notifyListeners();
+  }
+
+  void toggleAmbientFocusAudio() {
+    _isAmbientFocusAudioOn = !_isAmbientFocusAudioOn;
+    notifyListeners();
+  }
+
+  void startZenMode(int minutes) {
+    final clamped = minutes.clamp(1, 180);
+    _activeSimulatedAppId = null;
+    _now = DateTime.now();
+    final candidate = _now.add(Duration(minutes: clamped));
+    if (_zenEndsAt == null || candidate.isAfter(_zenEndsAt!)) {
+      _zenEndsAt = candidate;
+    }
+    if (_quickFocusEndsAt == null || candidate.isAfter(_quickFocusEndsAt!)) {
+      _quickFocusEndsAt = candidate;
+    }
+    _syncRules();
+    notifyListeners();
+  }
+
   List<InstalledApp> get essentialApps {
     final result = _installedApps
         .where((a) =>
@@ -143,6 +190,13 @@ class MinuteLockController extends ChangeNotifier {
     return math.max(1, _quickFocusEndsAt!.difference(_now).inSeconds);
   }
 
+  bool get isZenActive => _zenEndsAt != null && _now.isBefore(_zenEndsAt!);
+
+  int get zenRemainingSeconds {
+    if (!isZenActive) return 0;
+    return math.max(1, _zenEndsAt!.difference(_now).inSeconds);
+  }
+
   bool get hasActiveTimedAppLock =>
       _appLockUntil.values.any((until) => _now.isBefore(until));
 
@@ -154,6 +208,7 @@ class MinuteLockController extends ChangeNotifier {
 
   /// True whenever any lock/timer is active — prevents cheating or early unlock.
   bool get isAnyLockActive =>
+      isZenActive ||
       hasActiveTimedAppLock ||
       isQuickFocusActive ||
       hasActiveSchedule ||
@@ -163,7 +218,7 @@ class MinuteLockController extends ChangeNotifier {
       BudgetEngine.getTotalBudgetSummary(_groups, _apps);
 
   bool get isEditingLocked {
-    if (hasActiveTimedAppLock || isQuickFocusActive) return true;
+    if (isZenActive || hasActiveTimedAppLock || isQuickFocusActive) return true;
     return _strictConfig.enabled &&
         _strictConfig.preventEditWhenLocked &&
         (anyBudgetExhausted || hasActiveSchedule);
@@ -471,6 +526,9 @@ class MinuteLockController extends ChangeNotifier {
     if (_quickFocusEndsAt != null && !_now.isBefore(_quickFocusEndsAt!)) {
       _quickFocusEndsAt = null;
     }
+    if (_zenEndsAt != null && !_now.isBefore(_zenEndsAt!)) {
+      _zenEndsAt = null;
+    }
     if (_emergencyUnlockEndsAt != null &&
         !_now.isBefore(_emergencyUnlockEndsAt!)) {
       _emergencyUnlockEndsAt = null;
@@ -554,6 +612,19 @@ class MinuteLockController extends ChangeNotifier {
           _quickFocusEndsAt = qfEnd;
         }
       }
+      final zenMs = decoded['zenEndsAtMs'];
+      if (zenMs is int) {
+        final zenEnd = DateTime.fromMillisecondsSinceEpoch(zenMs);
+        if (_now.isBefore(zenEnd)) {
+          _zenEndsAt = zenEnd;
+        }
+      }
+      if (decoded['quickNote'] is String) {
+        _quickNote = decoded['quickNote'] as String;
+      }
+      if (decoded['focusCheckIns'] is int) {
+        _focusCheckIns = decoded['focusCheckIns'] as int;
+      }
       final lockMap = decoded['appLockUntilMs'];
       if (lockMap is Map) {
         for (final entry in lockMap.entries) {
@@ -623,8 +694,11 @@ class MinuteLockController extends ChangeNotifier {
       strictEnabled: _strictConfig.enabled,
       hasCompletedOnboarding: _hasCompletedOnboarding,
       wallpaperStyle: _wallpaperStyle.name,
+      quickNote: _quickNote,
+      focusCheckIns: _focusCheckIns,
       appLockUntil: _appLockUntil,
       quickFocusEndsAt: _quickFocusEndsAt,
+      zenEndsAt: _zenEndsAt,
     );
   }
 

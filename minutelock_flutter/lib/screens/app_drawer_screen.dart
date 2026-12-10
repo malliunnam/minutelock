@@ -9,7 +9,7 @@ import '../widgets/tactile_app_tile.dart';
 
 enum _DrawerFilter { all, locked }
 
-/// Pixel / Nothing OS style 4-column App Drawer with quick essentials row & tactile press.
+/// Hybrid Pixel 4-column App Drawer + iOS App Library (Smart Category Folders).
 class AppDrawerScreen extends StatefulWidget {
   const AppDrawerScreen({
     super.key,
@@ -54,12 +54,14 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
       return true;
     }).toList();
 
+    final showLibrary =
+        controller.drawerViewMode == DrawerViewMode.library && _query.isEmpty;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.md),
       child: Column(
         children: [
-          // Drawer Drag Handle Pill
           GestureDetector(
             onTap: widget.onBackHome,
             child: Container(
@@ -73,7 +75,6 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
             ),
           ),
 
-          // Back Arrow + Search Pill
           Row(
             children: [
               IconButton(
@@ -145,21 +146,29 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
 
           const SizedBox(height: AppSpacing.sm),
 
-          // Hint + Filter Switch
+          // iOS App Library vs Grid Switch + All/Locked Filter
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  'Long-press any app to lock or pin',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.48),
-                    fontSize: 11,
+              Row(
+                children: [
+                  _ModePill(
+                    label: 'Grid',
+                    selected:
+                        controller.drawerViewMode == DrawerViewMode.grid,
+                    onTap: () =>
+                        controller.setDrawerViewMode(DrawerViewMode.grid),
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  _ModePill(
+                    label: 'Library',
+                    selected:
+                        controller.drawerViewMode == DrawerViewMode.library,
+                    onTap: () =>
+                        controller.setDrawerViewMode(DrawerViewMode.library),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
               Row(
                 children: [
                   for (final entry in const [
@@ -168,28 +177,10 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                   ])
                     Padding(
                       padding: const EdgeInsets.only(left: 6),
-                      child: GestureDetector(
+                      child: _ModePill(
+                        label: entry.$2,
+                        selected: _filter == entry.$1,
                         onTap: () => setState(() => _filter = entry.$1),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: _filter == entry.$1
-                                ? Colors.white
-                                : Colors.white.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                          ),
-                          child: Text(
-                            entry.$2,
-                            style: TextStyle(
-                              color: _filter == entry.$1
-                                  ? Colors.black
-                                  : Colors.white.withValues(alpha: 0.72),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
                       ),
                     ),
                 ],
@@ -197,7 +188,8 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
             ],
           ),
 
-          if (_query.isEmpty &&
+          if (!showLibrary &&
+              _query.isEmpty &&
               _filter == _DrawerFilter.all &&
               pinnedStrip.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -238,7 +230,6 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
 
           const SizedBox(height: AppSpacing.md),
 
-          // Tactile 4-Column All Apps Grid
           Expanded(
             child: filtered.isEmpty
                 ? Center(
@@ -249,42 +240,134 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                       ),
                     ),
                   )
-                : GridView.builder(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      mainAxisSpacing: 18,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 0.80,
-                    ),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final app = filtered[index];
-                      final reason = controller
-                          .getPackageLockReason(app.packageNameAndroid);
-                      final isLocked = reason.isLocked;
-                      final isMonitored =
-                          controller.isPackageMonitored(app.packageNameAndroid);
-
-                      return TactileAppTile(
-                        app: app,
-                        iconSize: 52,
-                        isLocked: isLocked,
-                        remainingSeconds: reason.remainingSeconds,
-                        onTap: () => controller.launchFromLauncher(app),
-                        onLongPress: () => _showAppMenu(
-                          context,
-                          app: app,
-                          isLocked: isLocked,
-                          isMonitored: isMonitored,
-                        ),
-                      );
-                    },
-                  ),
+                : showLibrary
+                    ? _buildIosAppLibrary(context, filtered)
+                    : _buildGrid(context, filtered),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildGrid(BuildContext context, List<InstalledApp> filtered) {
+    final controller = widget.controller;
+    return GridView.builder(
+      padding: const EdgeInsets.only(bottom: 24),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        mainAxisSpacing: 18,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.80,
+      ),
+      itemCount: filtered.length,
+      itemBuilder: (context, index) {
+        final app = filtered[index];
+        final reason = controller.getPackageLockReason(app.packageNameAndroid);
+        final isLocked = reason.isLocked;
+        final isMonitored =
+            controller.isPackageMonitored(app.packageNameAndroid);
+
+        return TactileAppTile(
+          app: app,
+          iconSize: 52,
+          isLocked: isLocked,
+          remainingSeconds: reason.remainingSeconds,
+          onTap: () => controller.launchFromLauncher(app),
+          onLongPress: () => _showAppMenu(
+            context,
+            app: app,
+            isLocked: isLocked,
+            isMonitored: isMonitored,
+          ),
+        );
+      },
+    );
+  }
+
+  /// iOS App Library smart categorized folders (2x2 directly-tappable tiles).
+  Widget _buildIosAppLibrary(BuildContext context, List<InstalledApp> apps) {
+    final controller = widget.controller;
+    final grouped = <AppLibraryCategory, List<InstalledApp>>{};
+    for (final app in apps) {
+      final cat = AppLibraryCategory.classify(app);
+      grouped.putIfAbsent(cat, () => []).add(app);
+    }
+
+    final categories = grouped.entries.toList();
+    return GridView.builder(
+      padding: const EdgeInsets.only(bottom: 24),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.92,
+      ),
+      itemCount: categories.length,
+      itemBuilder: (context, index) {
+        final entry = categories[index];
+        final catApps = entry.value.take(4).toList();
+
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.11),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: GridView.builder(
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                  ),
+                  itemCount: catApps.length,
+                  itemBuilder: (ctx, i) {
+                    final app = catApps[i];
+                    final reason =
+                        controller.getPackageLockReason(app.packageNameAndroid);
+                    return GestureDetector(
+                      onTap: () => controller.launchFromLauncher(app),
+                      onLongPress: () => _showAppMenu(
+                        context,
+                        app: app,
+                        isLocked: reason.isLocked,
+                        isMonitored: controller
+                            .isPackageMonitored(app.packageNameAndroid),
+                      ),
+                      child: AppBadge(
+                        appName: app.name,
+                        packageName: app.packageNameAndroid,
+                        iconBytes: app.iconBytes,
+                        isLocked: reason.isLocked,
+                        remainingSeconds: reason.remainingSeconds,
+                        size: 46,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                entry.key.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -370,6 +453,40 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _ModePill extends StatelessWidget {
+  const _ModePill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? Colors.black : Colors.white.withValues(alpha: 0.72),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }

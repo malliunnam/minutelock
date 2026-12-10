@@ -1,13 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'models/minutelock_models.dart';
 import 'screens/app_drawer_screen.dart';
 import 'screens/launcher_home_screen.dart';
 import 'screens/launcher_settings_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'state/minutelock_controller.dart';
 import 'theme/app_theme.dart';
+import 'widgets/coloros_smart_sidebar.dart';
 import 'widgets/launcher_wallpaper.dart';
+import 'widgets/oxygen_shelf_sheet.dart';
 import 'widgets/strict_lock_shield.dart';
+import 'widgets/zen_space_overlay.dart';
 
 void main() {
   runApp(const MinuteLockApp());
@@ -53,6 +57,75 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
     );
   }
 
+  void _openSettings(BuildContext navContext) {
+    Navigator.of(navContext).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LauncherSettingsScreen(controller: _controller),
+      ),
+    );
+  }
+
+  void _showWallpaperPicker(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Wallpaper & Home Style',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Long-press empty home screen anytime to switch styles.',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final style in WallpaperStyle.values)
+                      ChoiceChip(
+                        label: Text(style.label),
+                        selected: _controller.wallpaperStyle == style,
+                        onSelected: (_) {
+                          _controller.setWallpaperStyle(style);
+                          Navigator.of(sheetCtx).pop();
+                        },
+                        selectedColor: Colors.white,
+                        backgroundColor: AppColors.surfaceElevated,
+                        labelStyle: TextStyle(
+                          color: _controller.wallpaperStyle == style
+                              ? Colors.black
+                              : AppColors.textPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -74,8 +147,8 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
               final lockedApp = _controller.lockedOverlayApp;
               final lockedReason = _controller.lockedOverlayReason;
               final launchNotice = _controller.lastLaunchNotice;
-              final isLockAccent =
-                  _controller.isQuickFocusActive || _controller.hasActiveTimedAppLock;
+              final isLockAccent = _controller.isQuickFocusActive ||
+                  _controller.hasActiveTimedAppLock;
               final width = MediaQuery.sizeOf(context).width;
               final isWideViewport = width > 560;
 
@@ -89,74 +162,98 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                           constraints: BoxConstraints(
                             maxWidth: isWideViewport ? 430 : double.infinity,
                           ),
-                          child: Column(
+                          child: Stack(
                             children: [
-                              if (launchNotice != null)
-                                Container(
-                                  margin: const EdgeInsets.fromLTRB(
-                                      AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, 0),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.10),
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.md),
-                                    border: Border.all(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.14),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.check_circle_outline,
-                                          size: 16, color: AppColors.emerald),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          launchNotice,
-                                          style: const TextStyle(
-                                            color: AppColors.textPrimary,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w500,
-                                          ),
+                              Column(
+                                children: [
+                                  if (launchNotice != null)
+                                    Container(
+                                      margin: const EdgeInsets.fromLTRB(
+                                          AppSpacing.lg,
+                                          AppSpacing.xs,
+                                          AppSpacing.lg,
+                                          0),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.10),
+                                        borderRadius:
+                                            BorderRadius.circular(AppRadius.md),
+                                        border: Border.all(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.14),
                                         ),
                                       ),
-                                      GestureDetector(
-                                        onTap: _controller.clearLaunchNotice,
-                                        child: const Icon(Icons.close,
-                                            size: 15,
-                                            color: AppColors.textSecondary),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              Expanded(
-                                child: PageView(
-                                  scrollDirection: Axis.vertical,
-                                  controller: _pageController,
-                                  onPageChanged: (index) =>
-                                      setState(() => _pageIndex = index),
-                                  children: [
-                                    LauncherHomeScreen(
-                                      controller: _controller,
-                                      onOpenDrawer: () => _goToPage(1),
-                                      onOpenSettings: () {
-                                        Navigator.of(navContext).push(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) =>
-                                                LauncherSettingsScreen(
-                                              controller: _controller,
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.check_circle_outline,
+                                              size: 16,
+                                              color: AppColors.emerald),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              launchNotice,
+                                              style: const TextStyle(
+                                                color: AppColors.textPrimary,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                              ),
                                             ),
                                           ),
-                                        );
-                                      },
+                                          GestureDetector(
+                                            onTap:
+                                                _controller.clearLaunchNotice,
+                                            child: const Icon(Icons.close,
+                                                size: 15,
+                                                color: AppColors.textSecondary),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    AppDrawerScreen(
-                                      controller: _controller,
-                                      onBackHome: () => _goToPage(0),
+                                  Expanded(
+                                    child: PageView(
+                                      scrollDirection: Axis.vertical,
+                                      controller: _pageController,
+                                      onPageChanged: (index) =>
+                                          setState(() => _pageIndex = index),
+                                      children: [
+                                        LauncherHomeScreen(
+                                          controller: _controller,
+                                          onOpenDrawer: () => _goToPage(1),
+                                          onOpenSettings: () =>
+                                              _openSettings(navContext),
+                                          onOpenWallpaperPicker: () =>
+                                              _showWallpaperPicker(navContext),
+                                        ),
+                                        AppDrawerScreen(
+                                          controller: _controller,
+                                          onBackHome: () => _goToPage(0),
+                                        ),
+                                      ],
                                     ),
-                                  ],
+                                  ),
+                                ],
+                              ),
+                              // ColorOS Smart Edge Sidebar
+                              ColorOsSmartSidebar(
+                                onOpenScout: () => showOxygenShelfSheet(
+                                  navContext,
+                                  controller: _controller,
+                                  onOpenSettings: () =>
+                                      _openSettings(navContext),
+                                  autofocusSearch: true,
                                 ),
+                                onStartZen: () => _controller.startZenMode(25),
+                                onOpenQuickNote: () => showOxygenShelfSheet(
+                                  navContext,
+                                  controller: _controller,
+                                  onOpenSettings: () =>
+                                      _openSettings(navContext),
+                                ),
+                                onOpenWallpaper: () =>
+                                    _showWallpaperPicker(navContext),
+                                onOpenSettings: () => _openSettings(navContext),
                               ),
                             ],
                           ),
@@ -164,7 +261,12 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                       ),
                     ),
                   ),
-                  if (lockedApp != null &&
+                  if (_controller.isZenActive)
+                    ZenSpaceOverlay(
+                      remainingSeconds: _controller.zenRemainingSeconds,
+                      onOpenPhone: _controller.launchFromLauncher,
+                    )
+                  else if (lockedApp != null &&
                       lockedReason != null &&
                       lockedReason.isLocked)
                     StrictLockShield(

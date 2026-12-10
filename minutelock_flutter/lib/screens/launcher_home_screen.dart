@@ -5,21 +5,26 @@ import '../services/budget_engine.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
+import '../widgets/atomic_widgets_row.dart';
+import '../widgets/dynamic_fluid_island.dart';
 import '../widgets/lock_duration_sheet.dart';
+import '../widgets/oxygen_shelf_sheet.dart';
 import '../widgets/tactile_app_tile.dart';
 
-/// Brutally authentic Pixel / Nothing OS style Phone Home Screen.
+/// Flagship Hybrid Launcher Home inspired by OxygenOS, iOS, ColorOS, and OriginOS.
 class LauncherHomeScreen extends StatelessWidget {
   const LauncherHomeScreen({
     super.key,
     required this.controller,
     required this.onOpenDrawer,
     required this.onOpenSettings,
+    required this.onOpenWallpaperPicker,
   });
 
   final MinuteLockController controller;
   final VoidCallback onOpenDrawer;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenWallpaperPicker;
 
   @override
   Widget build(BuildContext context) {
@@ -79,78 +84,57 @@ class LauncherHomeScreen extends StatelessWidget {
               name: m.name,
               packageNameAndroid: m.packageNameAndroid,
             ),
-      for (final app in controller.essentialApps)
-        if (!dockPackages.contains(app.packageNameAndroid)) app,
       for (final pkg in const [
         'com.whatsapp',
         'com.spotify.music',
         'com.google.android.keep',
+        'com.google.android.deskclock',
       ])
         if (!controller.apps
-                .any((a) => a.isSelected && a.packageNameAndroid == pkg) &&
-            !controller.essentialApps.any((e) => e.packageNameAndroid == pkg))
+            .any((a) => a.isSelected && a.packageNameAndroid == pkg))
           ...controller.installedApps.where((i) => i.packageNameAndroid == pkg),
     ].take(8).toList();
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onLongPress: () => _showWallpaperPicker(context),
+      onLongPress: onOpenWallpaperPicker,
       onVerticalDragEnd: (details) {
-        if ((details.primaryVelocity ?? 0) < -260) {
+        final v = details.primaryVelocity ?? 0;
+        if (v < -260) {
           onOpenDrawer();
+        } else if (v > 260) {
+          showOxygenShelfSheet(
+            context,
+            controller: controller,
+            onOpenSettings: onOpenSettings,
+          );
         }
       },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 10),
+            AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Status Pill + Quick Focus / Wallpaper / Settings
+            // Top Bar: iOS Dynamic Island / ColorOS Fluid Cloud + Quick Actions
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GestureDetector(
-                  onTap: () => _showQuickFocusSheet(context),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
+                Flexible(
+                  child: DynamicFluidIsland(
+                    controller: controller,
+                    onOpenShelf: () => showOxygenShelfSheet(
+                      context,
+                      controller: controller,
+                      onOpenSettings: onOpenSettings,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: gaugeColor,
-                          ),
-                        ),
-                        const SizedBox(width: 7),
-                        Text(
-                          isQuickFocusActive
-                              ? 'Focus Locked • ${BudgetEngine.formatDurationHms(controller.quickFocusRemainingSeconds)}'
-                              : 'Focus Mode • ${controller.streakDays}d',
-                          style: TextStyle(
-                            color: isQuickFocusActive
-                                ? AppColors.crimson
-                                : AppColors.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+                    onStartZen: () => controller.startZenMode(25),
                   ),
                 ),
+                const SizedBox(width: 6),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     if (controller.permissions.isNativeBridgeAvailable &&
                         !controller.permissions.isDefaultLauncher)
@@ -167,13 +151,17 @@ class LauncherHomeScreen extends StatelessWidget {
                         ),
                       ),
                     IconButton(
-                      tooltip: 'Wallpaper & Style',
+                      tooltip: 'OxygenOS Shelf & Scout',
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => _showWallpaperPicker(context),
+                      onPressed: () => showOxygenShelfSheet(
+                        context,
+                        controller: controller,
+                        onOpenSettings: onOpenSettings,
+                      ),
                       icon: Icon(
-                        Icons.wallpaper_rounded,
-                        size: 18,
-                        color: Colors.white.withValues(alpha: 0.72),
+                        Icons.layers_outlined,
+                        size: 19,
+                        color: Colors.white.withValues(alpha: 0.78),
                       ),
                     ),
                     IconButton(
@@ -191,7 +179,7 @@ class LauncherHomeScreen extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
 
             // Floating Clock + Focus Gauge Widget directly on Wallpaper
             Row(
@@ -205,16 +193,16 @@ class LauncherHomeScreen extends StatelessWidget {
                         timeStr,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 64,
+                          fontSize: 56,
                           fontWeight: FontWeight.w200,
-                          letterSpacing: -2.5,
+                          letterSpacing: -2.2,
                           height: 0.95,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
-                        '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} budget left',
+                        '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.72),
                           fontSize: 13,
@@ -225,9 +213,9 @@ class LauncherHomeScreen extends StatelessWidget {
                   ),
                 ),
                 GestureDetector(
-                  onTap: onOpenSettings,
+                  onTap: () => _showQuickFocusSheet(context),
                   child: Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(22),
@@ -241,12 +229,20 @@ class LauncherHomeScreen extends StatelessWidget {
                           summary.totalRemainingSeconds),
                       subText: '${summary.percentRemaining}%',
                       accentColor: gaugeColor,
-                      size: 68,
+                      size: 64,
                       strokeWidth: 4,
                     ),
                   ),
                 ),
               ],
+            ),
+
+            const SizedBox(height: AppSpacing.sm),
+
+            // ColorOS 2x2 Large Vault Folder + OriginOS Atomic Focus/Zen Widget
+            AtomicWidgetsRow(
+              controller: controller,
+              onOpenDrawer: onOpenDrawer,
             ),
 
             const SizedBox(height: AppSpacing.sm),
@@ -259,9 +255,9 @@ class LauncherHomeScreen extends StatelessWidget {
                   shrinkWrap: true,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 4,
-                    mainAxisSpacing: 14,
+                    mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: 0.88,
+                    childAspectRatio: 0.90,
                   ),
                   itemCount: homeApps.length,
                   itemBuilder: (context, index) {
@@ -279,6 +275,7 @@ class LauncherHomeScreen extends StatelessWidget {
 
                     return TactileAppTile(
                       app: app,
+                      iconSize: 48,
                       isLocked: isLocked,
                       isSimulating: isSimulating,
                       remainingSeconds: reason.remainingSeconds,
@@ -297,7 +294,7 @@ class LauncherHomeScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: 6),
 
             // Swipe-Up Search / All Apps Cue
             Center(
@@ -305,7 +302,7 @@ class LauncherHomeScreen extends StatelessWidget {
                 onTap: onOpenDrawer,
                 child: Padding(
                   padding:
-                      const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+                      const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
                   child: Column(
                     children: [
                       Icon(
@@ -332,7 +329,7 @@ class LauncherHomeScreen extends StatelessWidget {
 
             // Frosted Glass Bottom Launcher Dock (4 Core Icons)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(24),
@@ -346,7 +343,7 @@ class LauncherHomeScreen extends StatelessWidget {
                   for (final app in dockApps)
                     TactileAppTile(
                       app: app,
-                      iconSize: 46,
+                      iconSize: 44,
                       showLabel: false,
                       isLocked: controller
                           .getPackageLockReason(app.packageNameAndroid)
@@ -366,15 +363,15 @@ class LauncherHomeScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
 
-            // Subtle Android System Home Pill Indicator
+            // System Home Pill Indicator
             Center(
               child: Container(
-                width: 96,
+                width: 92,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
+                  color: Colors.white.withValues(alpha: 0.24),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -382,78 +379,6 @@ class LauncherHomeScreen extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  void _showWallpaperPicker(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-      ),
-      builder: (sheetCtx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Wallpaper & Home Style',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Long-press empty home screen anytime to switch styles.',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final style in WallpaperStyle.values)
-                      ChoiceChip(
-                        label: Text(style.label),
-                        selected: controller.wallpaperStyle == style,
-                        onSelected: (_) {
-                          controller.setWallpaperStyle(style);
-                          Navigator.of(sheetCtx).pop();
-                        },
-                        selectedColor: Colors.white,
-                        backgroundColor: AppColors.surfaceElevated,
-                        labelStyle: TextStyle(
-                          color: controller.wallpaperStyle == style
-                              ? Colors.black
-                              : AppColors.textPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.tune_rounded,
-                      color: AppColors.textSecondary),
-                  title: const Text('Launcher Settings & Budgets'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    onOpenSettings();
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 

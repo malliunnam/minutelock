@@ -44,7 +44,13 @@ class MinuteLockAccessibilityService : AccessibilityService() {
             val schedules = root.optJSONArray("schedules")
             val lockMap = root.optJSONObject("appLockUntilMs")
             val quickFocusEndsAtMs = root.optLong("quickFocusEndsAtMs", 0L)
+            val zenEndsAtMs = root.optLong("zenEndsAtMs", 0L)
             val nowMs = System.currentTimeMillis()
+
+            // During OxygenOS-style Zen Space, block all non-dialer apps at OS level.
+            if (zenEndsAtMs > nowMs && targetPackage != "com.google.android.dialer") {
+                return true
+            }
 
             var matchedAppId: String? = null
             var matchedGroupId: String? = null
