@@ -544,68 +544,61 @@ class LauncherHomeScreen extends StatelessWidget {
   }
 
   void _showQuickFocusSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-      ),
+    showFrostedGlassBottomSheet<void>(
+      context,
+      accentColor: AppColors.crimson,
       builder: (sheetCtx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Quick Deep Focus Lock',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              controller.isQuickFocusActive
+                  ? 'Active (${BudgetEngine.formatDurationHms(controller.quickFocusRemainingSeconds)} left). Cannot be cancelled early.'
+                  : 'Lock all guarded apps immediately. Once started, cannot be unlocked until timer ends.',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
-                const Text(
-                  'Quick Deep Focus Lock',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  controller.isQuickFocusActive
-                      ? 'Active (${BudgetEngine.formatDurationHms(controller.quickFocusRemainingSeconds)} left). Cannot be cancelled early.'
-                      : 'Lock all guarded apps immediately. Once started, cannot be unlocked until timer ends.',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final mins in const [25, 45, 90])
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.crimson,
-                          foregroundColor: AppColors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                          ),
-                        ),
-                        onPressed: () {
-                          Navigator.of(sheetCtx).pop();
-                          controller.startQuickFocus(mins);
-                        },
-                        child: Text(
-                          controller.isQuickFocusActive
-                              ? '+${mins}m'
-                              : '${mins}m Lock',
-                        ),
+                for (final mins in const [25, 45, 90])
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.crimson,
+                      foregroundColor: AppColors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
-                  ],
-                ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(sheetCtx).pop();
+                      controller.startQuickFocus(mins);
+                    },
+                    child: Text(
+                      controller.isQuickFocusActive
+                          ? '+${mins}m'
+                          : '${mins}m Lock',
+                    ),
+                  ),
               ],
             ),
-          ),
+          ],
         );
       },
     );
@@ -622,101 +615,89 @@ class LauncherHomeScreen extends StatelessWidget {
     final isAlwaysAllowed = BudgetEngine.isAlwaysAllowedEssentialPackage(
         installed.packageNameAndroid);
 
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-      ),
+    showFrostedGlassBottomSheet<void>(
+      context,
+      accentColor: isAlwaysAllowed ? AppColors.emerald : Colors.white,
       builder: (sheetCtx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    AppBadge(
-                      appName: installed.name,
-                      packageName: installed.packageNameAndroid,
-                      iconBytes: installed.iconBytes,
-                      isLocked: isLocked,
-                      size: 40,
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      installed.name,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                AppBadge(
+                  appName: installed.name,
+                  packageName: installed.packageNameAndroid,
+                  iconBytes: installed.iconBytes,
+                  isLocked: isLocked,
+                  size: 40,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                if (isAlwaysAllowed)
-                  const ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.verified_user_outlined,
-                        color: AppColors.emerald),
-                    title: Text('Always Allowed in Every Mode'),
-                    subtitle: Text(
-                        'Phone calls & text messages can never be blocked.'),
-                  )
-                else if (!isLocked)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.lock_outline,
-                        color: AppColors.crimson),
-                    title: const Text('Lock App Strictly (Zero Bypass)'),
-                    subtitle: const Text('Cannot unlock until timer ends'),
-                    onTap: () {
-                      Navigator.of(sheetCtx).pop();
-                      showLockDurationSheet(
-                        context,
-                        appName: installed.name,
-                        onLockMinutes: (mins) =>
-                            controller.lockInstalledAppForMinutes(
-                          installed,
-                          mins,
-                        ),
-                      );
-                    },
+                const SizedBox(width: 12),
+                Text(
+                  installed.name,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
                   ),
-                if (!isMonitored)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      isEssential
-                          ? Icons.push_pin
-                          : Icons.push_pin_outlined,
-                      color: AppColors.textSecondary,
-                    ),
-                    title: Text(
-                        isEssential ? 'Unpin from Home' : 'Pin to Home'),
-                    onTap: () {
-                      Navigator.of(sheetCtx).pop();
-                      controller
-                          .toggleEssentialPin(installed.packageNameAndroid);
-                    },
-                  ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.open_with_rounded,
-                      color: AppColors.textSecondary),
-                  title: const Text('Move / Rearrange Home Icons'),
-                  subtitle: const Text('Drag & drop icons anywhere on Home'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    controller.setEditHomeMode(true);
-                  },
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: AppSpacing.sm),
+            if (isAlwaysAllowed)
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.verified_user_outlined,
+                    color: AppColors.emerald),
+                title: Text('Always Allowed in Every Mode'),
+                subtitle: Text(
+                    'Phone calls & text messages can never be blocked.'),
+              )
+            else if (!isLocked)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading:
+                    const Icon(Icons.lock_outline, color: AppColors.crimson),
+                title: const Text('Lock App Strictly (Zero Bypass)'),
+                subtitle: const Text('Cannot unlock until timer ends'),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  showLockDurationSheet(
+                    context,
+                    appName: installed.name,
+                    onLockMinutes: (mins) =>
+                        controller.lockInstalledAppForMinutes(
+                      installed,
+                      mins,
+                    ),
+                  );
+                },
+              ),
+            if (!isMonitored)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  isEssential ? Icons.push_pin : Icons.push_pin_outlined,
+                  color: AppColors.textSecondary,
+                ),
+                title: Text(isEssential ? 'Unpin from Home' : 'Pin to Home'),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  controller.toggleEssentialPin(installed.packageNameAndroid);
+                },
+              ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.open_with_rounded,
+                  color: AppColors.textSecondary),
+              title: const Text('Move / Rearrange Home Icons'),
+              subtitle: const Text('Drag & drop icons anywhere on Home'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                controller.setEditHomeMode(true);
+              },
+            ),
+          ],
         );
       },
     );

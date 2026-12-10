@@ -35,10 +35,12 @@ abstract final class AppRadius {
 }
 
 ThemeData buildMinuteLockTheme() {
+  const fontFallback = ['SF Pro Display', 'Inter', 'Segoe UI', 'sans-serif'];
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColors.bg,
+    fontFamilyFallback: fontFallback,
     colorScheme: const ColorScheme.dark(
       primary: AppColors.textPrimary,
       secondary: AppColors.emerald,

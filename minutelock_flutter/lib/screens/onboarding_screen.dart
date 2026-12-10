@@ -187,19 +187,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LiquidGlassSurface(
-            width: 60,
-            height: 60,
-            borderRadius: 20,
-            blurSigma: 20,
-            baseOpacity: 0.11,
-            highlightOpacity: 0.42,
-            accentGlowColor: AppColors.emerald,
-            child: const Center(
-              child: Icon(
-                Icons.shield_outlined,
-                color: AppColors.emerald,
-                size: 30,
+          const SizedBox(height: AppSpacing.md),
+          // Luminous concentric flagship crest
+          Center(
+            child: Container(
+              width: 108,
+              height: 108,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.emerald.withValues(alpha: 0.24),
+                    const Color(0xFF38BDF8).withValues(alpha: 0.10),
+                    Colors.transparent,
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: LiquidGlassSurface(
+                width: 68,
+                height: 68,
+                borderRadius: 24,
+                blurSigma: 22,
+                baseOpacity: 0.14,
+                highlightOpacity: 0.48,
+                accentGlowColor: AppColors.emerald,
+                child: const Center(
+                  child: Icon(
+                    Icons.shield_outlined,
+                    color: AppColors.emerald,
+                    size: 32,
+                  ),
+                ),
               ),
             ),
           ),
@@ -208,10 +230,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             'Your phone,\nwithout the trap.',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 34,
+              fontSize: 33,
               fontWeight: FontWeight.w700,
-              letterSpacing: -1.0,
-              height: 1.1,
+              letterSpacing: -1.1,
+              height: 1.08,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -623,45 +645,62 @@ class _FeaturePoint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.07),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          alignment: Alignment.center,
-          child: Icon(icon, size: 19, color: Colors.white),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
+    return LiquidGlassSurface(
+      borderRadius: 20,
+      enableBlur: false,
+      baseOpacity: 0.08,
+      highlightOpacity: 0.30,
+      padding: const EdgeInsets.all(13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withValues(alpha: 0.16),
+                  Colors.white.withValues(alpha: 0.05),
+                ],
               ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.62),
-                  fontSize: 13,
-                  height: 1.35,
-                ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.18),
               ),
-            ],
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 19, color: Colors.white),
           ),
-        ),
-      ],
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.66),
+                    fontSize: 12.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

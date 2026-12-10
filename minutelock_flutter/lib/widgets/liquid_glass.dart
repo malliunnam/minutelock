@@ -177,3 +177,69 @@ class _SpecularRimPainter extends CustomPainter {
       oldDelegate.highlightOpacity != highlightOpacity ||
       oldDelegate.accentColor != accentColor;
 }
+
+/// Shared Apple Liquid Glass modal bottom sheet with frosted backdrop blur,
+/// top specular border rim, and clean grab indicator.
+Future<T?> showFrostedGlassBottomSheet<T>(
+  BuildContext context, {
+  required Widget Function(BuildContext sheetCtx) builder,
+  Color accentColor = Colors.white,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetCtx) {
+      return ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF141C30).withValues(alpha: 0.88),
+                  const Color(0xFF070A12).withValues(alpha: 0.97),
+                ],
+              ),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(30)),
+              border: Border(
+                top: BorderSide(
+                  color: accentColor.withValues(alpha: 0.36),
+                  width: 1.2,
+                ),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.28),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    builder(sheetCtx),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

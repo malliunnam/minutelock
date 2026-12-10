@@ -13,6 +13,7 @@ import 'theme/app_theme.dart';
 import 'widgets/coloros_smart_sidebar.dart';
 import 'widgets/ios_control_center.dart';
 import 'widgets/launcher_wallpaper.dart';
+import 'widgets/liquid_glass.dart';
 import 'widgets/oxygen_shelf_sheet.dart';
 import 'widgets/strict_lock_shield.dart';
 import 'widgets/zen_space_overlay.dart';
@@ -128,74 +129,65 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
   }
 
   void _showWallpaperPicker(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-      ),
+    showFrostedGlassBottomSheet<void>(
+      context,
       builder: (sheetCtx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Wallpaper & Home Style',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Long-press empty home screen anytime to switch styles.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
-                const Text(
-                  'Wallpaper & Home Style',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                for (final style in WallpaperStyle.values)
+                  ChoiceChip(
+                    label: Text(style.label),
+                    selected: _controller.wallpaperStyle == style,
+                    onSelected: (_) {
+                      _controller.setWallpaperStyle(style);
+                      Navigator.of(sheetCtx).pop();
+                    },
+                    selectedColor: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    labelStyle: TextStyle(
+                      color: _controller.wallpaperStyle == style
+                          ? Colors.black
+                          : AppColors.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Long-press empty home screen anytime to switch styles.',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final style in WallpaperStyle.values)
-                      ChoiceChip(
-                        label: Text(style.label),
-                        selected: _controller.wallpaperStyle == style,
-                        onSelected: (_) {
-                          _controller.setWallpaperStyle(style);
-                          Navigator.of(sheetCtx).pop();
-                        },
-                        selectedColor: Colors.white,
-                        backgroundColor: AppColors.surfaceElevated,
-                        labelStyle: TextStyle(
-                          color: _controller.wallpaperStyle == style
-                              ? Colors.black
-                              : AppColors.textPrimary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.open_with_rounded,
-                      color: AppColors.emerald),
-                  title: const Text('Rearrange Home Screen Icons'),
-                  subtitle:
-                      const Text('Drag & drop apps freely into any position'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    _controller.setEditHomeMode(true);
-                  },
-                ),
               ],
             ),
-          ),
+            const SizedBox(height: AppSpacing.md),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.open_with_rounded,
+                  color: AppColors.emerald),
+              title: const Text('Rearrange Home Screen Icons'),
+              subtitle:
+                  const Text('Drag & drop apps freely into any position'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                _controller.setEditHomeMode(true);
+              },
+            ),
+          ],
         );
       },
     );

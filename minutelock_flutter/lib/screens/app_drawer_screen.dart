@@ -737,83 +737,75 @@ void showDrawerAppMenu(
   final isAlwaysAllowed =
       BudgetEngine.isAlwaysAllowedEssentialPackage(app.packageNameAndroid);
 
-  showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-    ),
+  showFrostedGlassBottomSheet<void>(
+    context,
+    accentColor: isAlwaysAllowed ? AppColors.emerald : Colors.white,
     builder: (sheetCtx) {
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  AppBadge(
-                    appName: app.name,
-                    packageName: app.packageNameAndroid,
-                    iconBytes: app.iconBytes,
-                    isLocked: isLocked,
-                    size: 40,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    app.name,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+              AppBadge(
+                appName: app.name,
+                packageName: app.packageNameAndroid,
+                iconBytes: app.iconBytes,
+                isLocked: isLocked,
+                size: 40,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              if (isAlwaysAllowed)
-                const ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.verified_user_outlined,
-                      color: AppColors.emerald),
-                  title: Text('Always Allowed in Every Mode'),
-                  subtitle:
-                      Text('Phone calls & text messages can never be blocked.'),
-                )
-              else if (!isLocked)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading:
-                      const Icon(Icons.lock_outline, color: AppColors.crimson),
-                  title: const Text('Lock App Strictly (Zero Bypass)'),
-                  subtitle: const Text('Cannot unlock until timer ends'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    showLockDurationSheet(
-                      context,
-                      appName: app.name,
-                      onLockMinutes: (mins) =>
-                          controller.lockInstalledAppForMinutes(app, mins),
-                    );
-                  },
+              const SizedBox(width: 12),
+              Text(
+                app.name,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                 ),
-              if (!isMonitored)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    isEssential ? Icons.push_pin : Icons.push_pin_outlined,
-                    color: AppColors.textSecondary,
-                  ),
-                  title: Text(isEssential ? 'Unpin from Home' : 'Pin to Home'),
-                  onTap: () {
-                    Navigator.of(sheetCtx).pop();
-                    controller.toggleEssentialPin(app.packageNameAndroid);
-                  },
-                ),
+              ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpacing.sm),
+          if (isAlwaysAllowed)
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.verified_user_outlined,
+                  color: AppColors.emerald),
+              title: Text('Always Allowed in Every Mode'),
+              subtitle:
+                  Text('Phone calls & text messages can never be blocked.'),
+            )
+          else if (!isLocked)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading:
+                  const Icon(Icons.lock_outline, color: AppColors.crimson),
+              title: const Text('Lock App Strictly (Zero Bypass)'),
+              subtitle: const Text('Cannot unlock until timer ends'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                showLockDurationSheet(
+                  context,
+                  appName: app.name,
+                  onLockMinutes: (mins) =>
+                      controller.lockInstalledAppForMinutes(app, mins),
+                );
+              },
+            ),
+          if (!isMonitored)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                isEssential ? Icons.push_pin : Icons.push_pin_outlined,
+                color: AppColors.textSecondary,
+              ),
+              title: Text(isEssential ? 'Unpin from Home' : 'Pin to Home'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                controller.toggleEssentialPin(app.packageNameAndroid);
+              },
+            ),
+        ],
       );
     },
   );
@@ -834,18 +826,24 @@ class _ModePill extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.white.withValues(alpha: 0.08),
+          color: selected ? Colors.white : Colors.white.withValues(alpha: 0.09),
           borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(
+            color: selected
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.16),
+          ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.black : Colors.white.withValues(alpha: 0.72),
+            color: selected ? Colors.black : Colors.white.withValues(alpha: 0.80),
             fontSize: 11,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -104,18 +105,22 @@ class _StrictLockShieldState extends State<StrictLockShield> {
 
     return Positioned.fill(
       child: Material(
-        color: AppColors.bg,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, -0.6),
-              radius: 1.0,
-              colors: [
-                AppColors.crimson.withValues(alpha: 0.12),
-                AppColors.bg,
-              ],
+        color: Colors.transparent,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0, -0.45),
+                radius: 1.05,
+                colors: [
+                  AppColors.crimson.withValues(alpha: 0.24),
+                  const Color(0xFF0A060B).withValues(alpha: 0.90),
+                  const Color(0xFF040407).withValues(alpha: 0.96),
+                ],
+                stops: const [0.0, 0.55, 1.0],
+              ),
             ),
-          ),
           child: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -310,6 +315,7 @@ class _StrictLockShieldState extends State<StrictLockShield> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );
