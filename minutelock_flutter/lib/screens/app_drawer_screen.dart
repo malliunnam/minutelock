@@ -306,65 +306,173 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
       itemBuilder: (context, index) {
         final entry = categories[index];
         final catApps = entry.value.take(4).toList();
+        final overflowCount = entry.value.length - catApps.length;
 
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.11),
+        return GestureDetector(
+          onTap: () => _showLibraryCategorySheet(
+            context,
+            category: entry.key,
+            apps: entry.value,
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.11),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                    ),
+                    itemCount: catApps.length,
+                    itemBuilder: (ctx, i) {
+                      final app = catApps[i];
+                      final reason = controller
+                          .getPackageLockReason(app.packageNameAndroid);
+                      return GestureDetector(
+                        onTap: () => controller.launchFromLauncher(app),
+                        onLongPress: () => _showAppMenu(
+                          context,
+                          app: app,
+                          isLocked: reason.isLocked,
+                          isMonitored: controller
+                              .isPackageMonitored(app.packageNameAndroid),
+                        ),
+                        child: AppBadge(
+                          appName: app.name,
+                          packageName: app.packageNameAndroid,
+                          iconBytes: app.iconBytes,
+                          isLocked: reason.isLocked,
+                          remainingSeconds: reason.remainingSeconds,
+                          size: 46,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        entry.key.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (overflowCount > 0)
+                      Container(
+                        margin: const EdgeInsets.only(left: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '+$overflowCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: GridView.builder(
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
+        );
+      },
+    );
+  }
+
+  void _showLibraryCategorySheet(
+    BuildContext context, {
+    required AppLibraryCategory category,
+    required List<InstalledApp> apps,
+  }) {
+    final controller = widget.controller;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${category.title} (${apps.length})',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
                   ),
-                  itemCount: catApps.length,
-                  itemBuilder: (ctx, i) {
-                    final app = catApps[i];
-                    final reason =
-                        controller.getPackageLockReason(app.packageNameAndroid);
-                    return GestureDetector(
-                      onTap: () => controller.launchFromLauncher(app),
-                      onLongPress: () => _showAppMenu(
-                        context,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Flexible(
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 4,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 0.82,
+                    ),
+                    itemCount: apps.length,
+                    itemBuilder: (ctx, i) {
+                      final app = apps[i];
+                      final reason = controller
+                          .getPackageLockReason(app.packageNameAndroid);
+                      return TactileAppTile(
                         app: app,
-                        isLocked: reason.isLocked,
-                        isMonitored: controller
-                            .isPackageMonitored(app.packageNameAndroid),
-                      ),
-                      child: AppBadge(
-                        appName: app.name,
-                        packageName: app.packageNameAndroid,
-                        iconBytes: app.iconBytes,
+                        iconSize: 48,
                         isLocked: reason.isLocked,
                         remainingSeconds: reason.remainingSeconds,
-                        size: 46,
-                      ),
-                    );
-                  },
+                        onTap: () {
+                          Navigator.of(sheetCtx).pop();
+                          controller.launchFromLauncher(app);
+                        },
+                        onLongPress: () {
+                          Navigator.of(sheetCtx).pop();
+                          _showAppMenu(
+                            context,
+                            app: app,
+                            isLocked: reason.isLocked,
+                            isMonitored: controller
+                                .isPackageMonitored(app.packageNameAndroid),
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                entry.key.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

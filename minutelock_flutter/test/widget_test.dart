@@ -175,15 +175,28 @@ void main() {
       await tester.pumpWidget(MinuteLockApp(controller: controller));
       await tester.pumpAndSettle();
 
-      // Step 1 -> Step 2 -> Step 3 -> Launch
+      // Step 1 -> Step 2 (verify 0 defaults selected until user picks apps)
       await tester.tap(find.text('Get Started  →'));
       await tester.pumpAndSettle();
+      expect(find.text('Select at least 1 app'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Instagram'));
+      await tester.tap(find.text('Instagram'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Spotify'));
+      await tester.tap(find.text('Spotify'));
+      await tester.pumpAndSettle();
+      expect(find.text('Continue (2 selected)  →'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('45m'));
       await tester.tap(find.text('45m'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue  →'));
+      await tester.tap(find.text('Continue (2 selected)  →'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Launch MinuteLock  →'));
       await tester.pumpAndSettle();
+      expect(controller.isPackageMonitored('com.spotify.music'), isTrue);
+      expect(controller.isPackageMonitored('com.google.android.youtube'), isFalse);
 
       // Verify Vault Folder (ColorOS) + Atomic Focus Blocks (OriginOS) + Dynamic Island (iOS)
       expect(find.text('Vault Folder'), findsOneWidget);

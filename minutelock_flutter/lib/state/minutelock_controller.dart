@@ -85,19 +85,51 @@ class MinuteLockController extends ChangeNotifier {
   DateTime get now => _now;
 
   void completeOnboarding({
-    required Set<String> selectedAppIds,
+    required Set<String> selectedPackages,
     required int dailyLimitMinutes,
     required bool strictEnabled,
   }) {
     final clamped = dailyLimitMinutes.clamp(5, 240);
-    _apps = _apps
+    final updatedApps = _apps
         .map((a) => a.copyWith(
-              isSelected: selectedAppIds.contains(a.id),
+              isSelected: selectedPackages.contains(a.packageNameAndroid),
               usedMinutesToday: 0,
               usedSecondsRemainder: 0,
               opensToday: 0,
             ))
         .toList();
+
+    for (final pkg in selectedPackages) {
+      final alreadyTracked =
+          updatedApps.any((a) => a.packageNameAndroid == pkg);
+      if (!alreadyTracked) {
+        final installed =
+            _installedApps.where((i) => i.packageNameAndroid == pkg).firstOrNull;
+        if (installed != null) {
+          final isVideo =
+              AppLibraryCategory.classify(installed) ==
+                  AppLibraryCategory.socialAndVideo &&
+              (pkg.contains('youtube') || pkg.contains('netflix'));
+          updatedApps.add(
+            MonitoredApp(
+              id: pkg.replaceAll('.', '_'),
+              name: installed.name,
+              packageNameAndroid: installed.packageNameAndroid,
+              bundleIdIos: installed.packageNameAndroid,
+              category: isVideo ? AppCategory.video : AppCategory.social,
+              groupId: isVideo ? 'video-binge' : 'social-scroll',
+              usedMinutesToday: 0,
+              usedSecondsRemainder: 0,
+              opensToday: 0,
+              isSelected: true,
+            ),
+          );
+        }
+      }
+      _pinnedEssentialPackages.remove(pkg);
+    }
+
+    _apps = updatedApps;
     for (var i = 0; i < _groups.length; i++) {
       _groups[i] = _groups[i].copyWith(dailyLimitMinutes: clamped);
     }
@@ -658,20 +690,47 @@ class MinuteLockController extends ChangeNotifier {
           final id = item['id']?.toString();
           if (id != null) byId[id] = item;
         }
-        _apps = _apps.map((a) {
-          final s = byId[a.id];
+        final restored = _apps.map((a) {
+          final s = byId.remove(a.id);
           if (s == null) return a;
           return a.copyWith(
-            isSelected: s['isSelected'] is bool ? s['isSelected'] as bool : a.isSelected,
+            isSelected:
+                s['isSelected'] is bool ? s['isSelected'] as bool : a.isSelected,
             usedMinutesToday: s['usedMinutesToday'] is int
                 ? s['usedMinutesToday'] as int
                 : a.usedMinutesToday,
             usedSecondsRemainder: s['usedSecondsRemainder'] is int
                 ? s['usedSecondsRemainder'] as int
                 : a.usedSecondsRemainder,
-            opensToday: s['opensToday'] is int ? s['opensToday'] as int : a.opensToday,
+            opensToday:
+                s['opensToday'] is int ? s['opensToday'] as int : a.opensToday,
           );
         }).toList();
+        for (final extra in byId.values) {
+          final pkg = extra['packageNameAndroid']?.toString() ?? '';
+          final name = extra['name']?.toString() ?? '';
+          if (pkg.isEmpty || name.isEmpty) continue;
+          restored.add(
+            MonitoredApp(
+              id: extra['id'].toString(),
+              name: name,
+              packageNameAndroid: pkg,
+              bundleIdIos: pkg,
+              category: AppCategory.social,
+              groupId: extra['groupId']?.toString() ?? 'social-scroll',
+              usedMinutesToday: extra['usedMinutesToday'] is int
+                  ? extra['usedMinutesToday'] as int
+                  : 0,
+              usedSecondsRemainder: extra['usedSecondsRemainder'] is int
+                  ? extra['usedSecondsRemainder'] as int
+                  : 0,
+              opensToday:
+                  extra['opensToday'] is int ? extra['opensToday'] as int : 0,
+              isSelected: extra['isSelected'] == true,
+            ),
+          );
+        }
+        _apps = restored;
       }
       notifyListeners();
     } catch (_) {

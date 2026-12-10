@@ -48,7 +48,7 @@ class MinuteLockAccessibilityService : AccessibilityService() {
             val nowMs = System.currentTimeMillis()
 
             // During OxygenOS-style Zen Space, block all non-dialer apps at OS level.
-            if (zenEndsAtMs > nowMs && targetPackage != "com.google.android.dialer") {
+            if (zenEndsAtMs > nowMs && !isEmergencyDialerPackage(targetPackage)) {
                 return true
             }
 
@@ -135,5 +135,13 @@ class MinuteLockAccessibilityService : AccessibilityService() {
             if (active) return true
         }
         return false
+    }
+
+    private fun isEmergencyDialerPackage(pkg: String): Boolean {
+        return pkg == "com.google.android.dialer" ||
+            pkg == "com.android.dialer" ||
+            pkg == "com.samsung.android.dialer" ||
+            pkg == "com.oneplus.dialer" ||
+            pkg == "com.android.incallui"
     }
 }

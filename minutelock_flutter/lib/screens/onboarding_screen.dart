@@ -17,22 +17,23 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _stepController = PageController();
+  final TextEditingController _searchController = TextEditingController();
   int _step = 0;
+  String _searchQuery = '';
 
-  late final Set<String> _selectedAppIds = {
-    for (final a in widget.controller.apps)
-      if (a.isSelected) a.id,
-  };
+  final Set<String> _selectedPackages = <String>{};
   int _dailyLimitMinutes = 30;
   bool _strictEnabled = true;
 
   @override
   void dispose() {
     _stepController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
   void _nextStep() {
+    if (_step == 1 && _selectedPackages.isEmpty) return;
     if (_step < 2) {
       _stepController.animateToPage(
         _step + 1,
@@ -41,7 +42,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
     } else {
       widget.controller.completeOnboarding(
-        selectedAppIds: _selectedAppIds,
+        selectedPackages: _selectedPackages,
         dailyLimitMinutes: _dailyLimitMinutes,
         strictEnabled: _strictEnabled,
       );
@@ -138,10 +139,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: _nextStep,
+                      onPressed: (_step == 1 && _selectedPackages.isEmpty)
+                          ? null
+                          : _nextStep,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: Colors.black,
+                        disabledBackgroundColor:
+                            Colors.white.withValues(alpha: 0.14),
+                        disabledForegroundColor:
+                            Colors.white.withValues(alpha: 0.48),
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
@@ -151,7 +158,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Text(
                         switch (_step) {
                           0 => 'Get Started  →',
-                          1 => 'Continue  →',
+                          1 => _selectedPackages.isEmpty
+                              ? 'Select at least 1 app'
+                              : 'Continue (${_selectedPackages.length} selected)  →',
                           _ => 'Launch MinuteLock  →',
                         },
                         style: const TextStyle(
@@ -235,7 +244,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildAppAndBudgetStep() {
-    final apps = widget.controller.apps;
+    final allPickable = widget.controller.installedApps
+        .where((a) => !a.packageNameAndroid.contains('dialer'))
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+    final apps = _searchQuery.isEmpty
+        ? allPickable
+        : allPickable
+            .where((a) =>
+                a.name.toLowerCase().contains(_searchQuery.toLowerCase()))
+            .toList();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Column(
@@ -251,76 +271,184 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            'Pick distracting apps and your daily scroll budget.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.65),
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
+          Row(
             children: [
-              for (final app in apps)
-                Builder(
-                  builder: (context) {
-                    final selected = _selectedAppIds.contains(app.id);
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          if (selected) {
-                            _selectedAppIds.remove(app.id);
-                          } else {
-                            _selectedAppIds.add(app.id);
-                          }
-                        });
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? Colors.white.withValues(alpha: 0.14)
-                              : Colors.white.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: selected
-                                ? Colors.white.withValues(alpha: 0.55)
-                                : Colors.white.withValues(alpha: 0.10),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AppBadge(
-                              appName: app.name,
-                              packageName: app.packageNameAndroid,
-                              size: 28,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              app.name,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (selected) ...[
-                              const SizedBox(width: 6),
-                              const Icon(Icons.check_circle,
-                                  size: 16, color: AppColors.emerald),
-                            ],
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+              Expanded(
+                child: Text(
+                  _selectedPackages.isEmpty
+                      ? 'Tap apps you want to limit — nothing is pre-selected.'
+                      : '${_selectedPackages.length} app${_selectedPackages.length == 1 ? '' : 's'} selected to guard.',
+                  style: TextStyle(
+                    color: _selectedPackages.isEmpty
+                        ? Colors.white.withValues(alpha: 0.65)
+                        : AppColors.emerald,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (_selectedPackages.isNotEmpty)
+                GestureDetector(
+                  onTap: () => setState(() => _selectedPackages.clear()),
+                  child: Text(
+                    'Clear',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.72),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: _searchController,
+            onChanged: (val) => setState(() => _searchQuery = val.trim()),
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+            decoration: InputDecoration(
+              hintText: 'Search ${allPickable.length} installed apps...',
+              hintStyle: TextStyle(
+                color: Colors.white.withValues(alpha: 0.45),
+                fontSize: 13,
+              ),
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                size: 18,
+                color: Colors.white.withValues(alpha: 0.65),
+              ),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.close_rounded,
+                          size: 16, color: AppColors.textSecondary),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.07),
+              isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                borderSide: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                borderSide: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                borderSide: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxHeight: 210),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.09),
+              ),
+            ),
+            child: apps.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: Center(
+                      child: Text(
+                        'No matching apps found.',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.5),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  )
+                : SingleChildScrollView(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final app in apps)
+                          Builder(
+                            builder: (context) {
+                              final selected = _selectedPackages
+                                  .contains(app.packageNameAndroid);
+                              return GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    if (selected) {
+                                      _selectedPackages
+                                          .remove(app.packageNameAndroid);
+                                    } else {
+                                      _selectedPackages
+                                          .add(app.packageNameAndroid);
+                                    }
+                                  });
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 11, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? Colors.white.withValues(alpha: 0.16)
+                                        : Colors.white.withValues(alpha: 0.05),
+                                    borderRadius: BorderRadius.circular(15),
+                                    border: Border.all(
+                                      color: selected
+                                          ? AppColors.emerald
+                                              .withValues(alpha: 0.75)
+                                          : Colors.white
+                                              .withValues(alpha: 0.10),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AppBadge(
+                                        appName: app.name,
+                                        packageName: app.packageNameAndroid,
+                                        iconBytes: app.iconBytes,
+                                        size: 26,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        app.name,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      if (selected) ...[
+                                        const SizedBox(width: 6),
+                                        const Icon(Icons.check_circle,
+                                            size: 16,
+                                            color: AppColors.emerald),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
           ),
           const SizedBox(height: AppSpacing.lg),
           const Text(

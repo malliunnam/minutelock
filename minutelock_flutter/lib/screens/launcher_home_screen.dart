@@ -84,6 +84,8 @@ class LauncherHomeScreen extends StatelessWidget {
               name: m.name,
               packageNameAndroid: m.packageNameAndroid,
             ),
+      for (final essential in controller.essentialApps)
+        if (!dockPackages.contains(essential.packageNameAndroid)) essential,
       for (final pkg in const [
         'com.whatsapp',
         'com.spotify.music',
@@ -91,25 +93,16 @@ class LauncherHomeScreen extends StatelessWidget {
         'com.google.android.deskclock',
       ])
         if (!controller.apps
-            .any((a) => a.isSelected && a.packageNameAndroid == pkg))
+                .any((a) => a.isSelected && a.packageNameAndroid == pkg) &&
+            !controller.essentialApps
+                .any((e) => e.packageNameAndroid == pkg) &&
+            !dockPackages.contains(pkg))
           ...controller.installedApps.where((i) => i.packageNameAndroid == pkg),
     ].take(8).toList();
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onLongPress: onOpenWallpaperPicker,
-      onVerticalDragEnd: (details) {
-        final v = details.primaryVelocity ?? 0;
-        if (v < -260) {
-          onOpenDrawer();
-        } else if (v > 260) {
-          showOxygenShelfSheet(
-            context,
-            controller: controller,
-            onOpenSettings: onOpenSettings,
-          );
-        }
-      },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 10),

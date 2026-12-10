@@ -57,6 +57,21 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
     );
   }
 
+  bool _shelfOpening = false;
+
+  void _openShelf(BuildContext navContext) {
+    if (_shelfOpening) return;
+    _shelfOpening = true;
+    showOxygenShelfSheet(
+      navContext,
+      controller: _controller,
+      onOpenSettings: () => _openSettings(navContext),
+    );
+    Future.delayed(const Duration(milliseconds: 500), () {
+      _shelfOpening = false;
+    });
+  }
+
   void _openSettings(BuildContext navContext) {
     Navigator.of(navContext).push(
       MaterialPageRoute<void>(
@@ -212,25 +227,39 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                       ),
                                     ),
                                   Expanded(
-                                    child: PageView(
-                                      scrollDirection: Axis.vertical,
-                                      controller: _pageController,
-                                      onPageChanged: (index) =>
-                                          setState(() => _pageIndex = index),
-                                      children: [
-                                        LauncherHomeScreen(
-                                          controller: _controller,
-                                          onOpenDrawer: () => _goToPage(1),
-                                          onOpenSettings: () =>
-                                              _openSettings(navContext),
-                                          onOpenWallpaperPicker: () =>
-                                              _showWallpaperPicker(navContext),
-                                        ),
-                                        AppDrawerScreen(
-                                          controller: _controller,
-                                          onBackHome: () => _goToPage(0),
-                                        ),
-                                      ],
+                                    child: NotificationListener<
+                                        OverscrollNotification>(
+                                      onNotification: (notification) {
+                                        if (_pageIndex == 0 &&
+                                            notification.overscroll < -16 &&
+                                            notification.metrics.axis ==
+                                                Axis.vertical) {
+                                          _openShelf(navContext);
+                                        }
+                                        return false;
+                                      },
+                                      child: PageView(
+                                        scrollDirection: Axis.vertical,
+                                        physics: const ClampingScrollPhysics(),
+                                        controller: _pageController,
+                                        onPageChanged: (index) =>
+                                            setState(() => _pageIndex = index),
+                                        children: [
+                                          LauncherHomeScreen(
+                                            controller: _controller,
+                                            onOpenDrawer: () => _goToPage(1),
+                                            onOpenSettings: () =>
+                                                _openSettings(navContext),
+                                            onOpenWallpaperPicker: () =>
+                                                _showWallpaperPicker(
+                                                    navContext),
+                                          ),
+                                          AppDrawerScreen(
+                                            controller: _controller,
+                                            onBackHome: () => _goToPage(0),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ],
