@@ -12,6 +12,8 @@ class ColorOsSmartSidebar extends StatefulWidget {
     required this.onOpenQuickNote,
     required this.onOpenWallpaper,
     required this.onOpenSettings,
+    required this.onOpenPhone,
+    required this.onOpenMessages,
   });
 
   final VoidCallback onOpenScout;
@@ -19,6 +21,8 @@ class ColorOsSmartSidebar extends StatefulWidget {
   final VoidCallback onOpenQuickNote;
   final VoidCallback onOpenWallpaper;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenPhone;
+  final VoidCallback onOpenMessages;
 
   @override
   State<ColorOsSmartSidebar> createState() => _ColorOsSmartSidebarState();
@@ -113,6 +117,30 @@ class _ColorOsSmartSidebarState extends State<ColorOsSmartSidebar> {
                     onTap: () {
                       setState(() => _open = false);
                     widget.onOpenSettings();
+                  },
+                ),
+                Container(
+                  width: 22,
+                  height: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  color: Colors.white.withValues(alpha: 0.16),
+                ),
+                _SidebarTool(
+                  icon: Icons.call_rounded,
+                  label: 'Phone',
+                  color: const Color(0xFF6EE7B7),
+                  onTap: () {
+                    setState(() => _open = false);
+                    widget.onOpenPhone();
+                  },
+                ),
+                _SidebarTool(
+                  icon: Icons.chat_bubble_rounded,
+                  label: 'SMS',
+                  color: const Color(0xFF38BDF8),
+                  onTap: () {
+                    setState(() => _open = false);
+                    widget.onOpenMessages();
                   },
                 ),
                 const SizedBox(height: 4),

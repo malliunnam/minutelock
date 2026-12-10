@@ -236,10 +236,10 @@ void main() {
       await tester.tap(find.text('MinuteLock • 4d'));
       await tester.pumpAndSettle();
       expect(find.text('Focus Audio'), findsOneWidget);
-      expect(find.text('Shelf'), findsOneWidget);
+      expect(find.text('Rules'), findsOneWidget);
 
-      // Open OxygenOS Shelf & Scout
-      await tester.tap(find.text('Shelf'));
+      // Open OxygenOS Shelf & Scout via Dynamic Island
+      await tester.tap(find.text('Shelf').first);
       await tester.pumpAndSettle();
       expect(find.text('Shelf & Scout'), findsOneWidget);
       expect(find.text('SHELF QUICK NOTE'), findsOneWidget);

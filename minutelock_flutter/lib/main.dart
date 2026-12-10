@@ -31,7 +31,9 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
   late final MinuteLockController _controller;
   late final bool _ownsController;
   final PageController _pageController = PageController();
+  final PageController _horizontalController = PageController(initialPage: 1);
   int _pageIndex = 0;
+  int _horizontalPageIndex = 1;
 
   @override
   void initState() {
@@ -43,6 +45,7 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
   @override
   void dispose() {
     _pageController.dispose();
+    _horizontalController.dispose();
     if (_ownsController) {
       _controller.dispose();
     }
@@ -54,6 +57,16 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
     _pageController.animateToPage(
       index,
       duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _goToHorizontalPage(int index) {
+    if (_pageIndex != 0) _goToPage(0);
+    if (!_horizontalController.hasClients) return;
+    _horizontalController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
     );
   }
@@ -309,14 +322,39 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                         onPageChanged: (index) =>
                                             setState(() => _pageIndex = index),
                                         children: [
-                                          LauncherHomeScreen(
-                                            controller: _controller,
-                                            onOpenDrawer: () => _goToPage(1),
-                                            onOpenSettings: () =>
-                                                _openSettings(navContext),
-                                            onOpenWallpaperPicker: () =>
-                                                _showWallpaperPicker(
-                                                    navContext),
+                                          PageView(
+                                            controller: _horizontalController,
+                                            onPageChanged: (idx) => setState(
+                                                () =>
+                                                    _horizontalPageIndex = idx),
+                                            children: [
+                                              OxygenShelfPage(
+                                                controller: _controller,
+                                                onOpenSettings: () =>
+                                                    _openSettings(navContext),
+                                                onBackHome: () =>
+                                                    _goToHorizontalPage(1),
+                                              ),
+                                              LauncherHomeScreen(
+                                                controller: _controller,
+                                                onOpenDrawer: () =>
+                                                    _goToPage(1),
+                                                onOpenSettings: () =>
+                                                    _openSettings(navContext),
+                                                onOpenWallpaperPicker: () =>
+                                                    _showWallpaperPicker(
+                                                        navContext),
+                                                onJumpHorizontalPage:
+                                                    _goToHorizontalPage,
+                                              ),
+                                              IosAppLibraryPage(
+                                                controller: _controller,
+                                                onBackHome: () =>
+                                                    _goToHorizontalPage(1),
+                                                onOpenDrawerSearch: () =>
+                                                    _goToPage(1),
+                                              ),
+                                            ],
                                           ),
                                           AppDrawerScreen(
                                             controller: _controller,
@@ -347,6 +385,16 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                 onOpenWallpaper: () =>
                                     _showWallpaperPicker(navContext),
                                 onOpenSettings: () => _openSettings(navContext),
+                                onOpenPhone: () =>
+                                    _controller.launchFromLauncher(
+                                  _controller.resolveAlwaysAllowedApp(
+                                      isMessages: false),
+                                ),
+                                onOpenMessages: () =>
+                                    _controller.launchFromLauncher(
+                                  _controller.resolveAlwaysAllowedApp(
+                                      isMessages: true),
+                                ),
                               ),
                             ],
                           ),
@@ -381,8 +429,12 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
               return PopScope(
                 canPop: false,
                 onPopInvokedWithResult: (didPop, _) {
-                  if (!didPop && _pageIndex != 0) {
-                    _goToPage(0);
+                  if (!didPop) {
+                    if (_pageIndex != 0) {
+                      _goToPage(0);
+                    } else if (_horizontalPageIndex != 1) {
+                      _goToHorizontalPage(1);
+                    }
                   }
                 },
                 child: wrapScreen(content),

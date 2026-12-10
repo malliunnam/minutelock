@@ -20,12 +20,14 @@ class LauncherHomeScreen extends StatelessWidget {
     required this.onOpenDrawer,
     required this.onOpenSettings,
     required this.onOpenWallpaperPicker,
+    this.onJumpHorizontalPage,
   });
 
   final MinuteLockController controller;
   final VoidCallback onOpenDrawer;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenWallpaperPicker;
+  final ValueChanged<int>? onJumpHorizontalPage;
 
   @override
   Widget build(BuildContext context) {
@@ -110,79 +112,37 @@ class LauncherHomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Bar: iOS Dynamic Island / ColorOS Fluid Cloud + Quick Actions
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Flexible(
-                  child: DynamicFluidIsland(
-                    controller: controller,
-                    onOpenShelf: () => showOxygenShelfSheet(
-                      context,
-                      controller: controller,
-                      onOpenSettings: onOpenSettings,
-                    ),
-                    onStartZen: () => controller.startZenMode(25),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (controller.permissions.isNativeBridgeAvailable &&
-                        !controller.permissions.isDefaultLauncher)
-                      TextButton(
-                        onPressed: () => controller.requestNativePermission(
-                            BlockerPermissionKind.launcher),
-                        child: const Text(
-                          'Set Home',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    LiquidGlassSurface(
-                      borderRadius: 999,
-                      blurSigma: 18,
-                      baseOpacity: 0.10,
-                      highlightOpacity: 0.36,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 5),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _TwinPillIcon(
-                            tooltip: 'OxygenOS Shelf & Scout',
-                            icon: Icons.layers_outlined,
-                            onTap: () => showOxygenShelfSheet(
-                              context,
-                              controller: controller,
-                              onOpenSettings: onOpenSettings,
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 14,
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            color: Colors.white.withValues(alpha: 0.18),
-                          ),
-                          _TwinPillIcon(
-                            tooltip: 'Settings & Budgets',
-                            icon: Icons.tune_rounded,
-                            onTap: onOpenSettings,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+            // Real OS Top Status Bar + Dead-Center iOS Dynamic Island / Fluid Cloud
+            DynamicFluidIsland(
+              controller: controller,
+              onOpenShelf: () => showOxygenShelfSheet(
+                context,
+                controller: controller,
+                onOpenSettings: onOpenSettings,
+              ),
+              onStartZen: () => controller.startZenMode(25),
+              onOpenSettings: onOpenSettings,
             ),
 
-            const SizedBox(height: AppSpacing.md),
+            if (controller.permissions.isNativeBridgeAvailable &&
+                !controller.permissions.isDefaultLauncher)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => controller.requestNativePermission(
+                      BlockerPermissionKind.launcher),
+                  child: const Text(
+                    'Set Default Launcher',
+                    style: TextStyle(
+                      color: AppColors.emerald,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+
+            const SizedBox(height: AppSpacing.sm),
 
             // Sculptural Home Clock + Liquid Glass Focus Dial Card
             Row(
@@ -196,9 +156,9 @@ class LauncherHomeScreen extends StatelessWidget {
                         timeStr,
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 60,
+                          fontSize: 54,
                           fontWeight: FontWeight.w200,
-                          letterSpacing: -2.6,
+                          letterSpacing: -2.4,
                           height: 0.92,
                           fontFeatures: const [FontFeature.tabularFigures()],
                           shadows: [
@@ -250,7 +210,7 @@ class LauncherHomeScreen extends StatelessWidget {
                           summary.totalRemainingSeconds),
                       subText: '${summary.percentRemaining}%',
                       accentColor: gaugeColor,
-                      size: 72,
+                      size: 66,
                       strokeWidth: 4.5,
                     ),
                   ),
@@ -317,42 +277,93 @@ class LauncherHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 6),
 
-            // iOS-style Frosted Search / All Apps Pill Cue
-            Center(
-              child: GestureDetector(
-                onTap: onOpenDrawer,
-                child: LiquidGlassSurface(
-                  borderRadius: 999,
-                  blurSigma: 16,
-                  baseOpacity: 0.08,
-                  highlightOpacity: 0.30,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.search_rounded,
-                        size: 13,
-                        color: Colors.white.withValues(alpha: 0.78),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        'All Apps',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
+            // iOS Page Indicators (Shelf • Home • Library) + Search / All Apps Pill
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                GestureDetector(
+                  onTap: () => onJumpHorizontalPage?.call(0),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.layers_outlined,
+                          size: 12,
+                          color: Colors.white.withValues(alpha: 0.55),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          'Shelf',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.55),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+                GestureDetector(
+                  onTap: onOpenDrawer,
+                  child: LiquidGlassSurface(
+                    borderRadius: 999,
+                    blurSigma: 16,
+                    baseOpacity: 0.10,
+                    highlightOpacity: 0.36,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.search_rounded,
+                          size: 13,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                        const SizedBox(width: 5),
+                        const Text(
+                          'All Apps',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => onJumpHorizontalPage?.call(2),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      children: [
+                        Text(
+                          'Library',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.55),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.apps_rounded,
+                          size: 12,
+                          color: Colors.white.withValues(alpha: 0.55),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
 
             // Floating iOS Liquid Glass Bottom Launcher Dock (4 Core Icons)
             LiquidGlassSurface(
@@ -360,14 +371,14 @@ class LauncherHomeScreen extends StatelessWidget {
               blurSigma: 26,
               baseOpacity: 0.11,
               highlightOpacity: 0.44,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   for (final app in dockApps)
                     TactileAppTile(
                       app: app,
-                      iconSize: 50,
+                      iconSize: 46,
                       showLabel: false,
                       isLocked: controller
                           .getPackageLockReason(app.packageNameAndroid)
@@ -571,36 +582,6 @@ class LauncherHomeScreen extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _TwinPillIcon extends StatelessWidget {
-  const _TwinPillIcon({
-    required this.tooltip,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Icon(
-            icon,
-            size: 16,
-            color: Colors.white.withValues(alpha: 0.90),
-          ),
-        ),
-      ),
     );
   }
 }

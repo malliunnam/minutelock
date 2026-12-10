@@ -61,6 +61,7 @@ class MinuteLockController extends ChangeNotifier {
   String _quickNote = 'Finish key task before checking social apps.';
   int _focusCheckIns = 2;
   bool _isAmbientFocusAudioOn = false;
+  String _ambientTrack = 'Rain';
   DrawerViewMode _drawerViewMode = DrawerViewMode.grid;
   DateTime _now = DateTime.now();
 
@@ -81,6 +82,7 @@ class MinuteLockController extends ChangeNotifier {
   String get quickNote => _quickNote;
   int get focusCheckIns => _focusCheckIns;
   bool get isAmbientFocusAudioOn => _isAmbientFocusAudioOn;
+  String get ambientTrack => _ambientTrack;
   DrawerViewMode get drawerViewMode => _drawerViewMode;
   DateTime get now => _now;
 
@@ -181,6 +183,13 @@ class MinuteLockController extends ChangeNotifier {
 
   void toggleAmbientFocusAudio() {
     _isAmbientFocusAudioOn = !_isAmbientFocusAudioOn;
+    notifyListeners();
+  }
+
+  void cycleAmbientTrack() {
+    const tracks = ['Rain', 'Lo-Fi', 'Brown'];
+    final nextIdx = (tracks.indexOf(_ambientTrack) + 1) % tracks.length;
+    _ambientTrack = tracks[nextIdx];
     notifyListeners();
   }
 
