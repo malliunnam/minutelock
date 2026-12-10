@@ -4,6 +4,26 @@ import '../models/minutelock_models.dart';
 
 /// Pure functions for scroll budget calculations, schedule matching, and formatting.
 abstract final class BudgetEngine {
+  /// Returns true for system Phone / Dialer and Carrier Text Messaging (SMS) apps.
+  /// These essential communication tools remain unlocked in every mode.
+  static bool isAlwaysAllowedEssentialPackage(String packageName) {
+    final p = packageName.toLowerCase();
+    return p == 'com.google.android.dialer' ||
+        p == 'com.android.dialer' ||
+        p == 'com.samsung.android.dialer' ||
+        p == 'com.oneplus.dialer' ||
+        p == 'com.android.incallui' ||
+        p == 'com.samsung.android.incallui' ||
+        p == 'com.android.server.telecom' ||
+        p.endsWith('.dialer') ||
+        p == 'com.google.android.apps.messaging' ||
+        p == 'com.android.mms' ||
+        p == 'com.samsung.android.messaging' ||
+        p == 'com.oneplus.mms' ||
+        p.endsWith('.mms') ||
+        p == 'com.android.messaging';
+  }
+
   static int getAppTotalUsedSeconds(MonitoredApp app) {
     return app.usedMinutesToday * 60 + app.usedSecondsRemainder;
   }
@@ -118,7 +138,8 @@ abstract final class BudgetEngine {
   }) {
     final current = now ?? DateTime.now();
 
-    if (!app.isSelected) {
+    if (isAlwaysAllowedEssentialPackage(app.packageNameAndroid) ||
+        !app.isSelected) {
       return const UnlockedReason();
     }
 

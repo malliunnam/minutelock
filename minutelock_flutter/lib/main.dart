@@ -293,7 +293,12 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                   if (_controller.isZenActive)
                     ZenSpaceOverlay(
                       remainingSeconds: _controller.zenRemainingSeconds,
-                      onOpenPhone: _controller.launchFromLauncher,
+                      onOpenPhone: () => _controller.launchFromLauncher(
+                        _controller.resolveAlwaysAllowedApp(isMessages: false),
+                      ),
+                      onOpenMessages: () => _controller.launchFromLauncher(
+                        _controller.resolveAlwaysAllowedApp(isMessages: true),
+                      ),
                     )
                   else if (lockedApp != null &&
                       lockedReason != null &&

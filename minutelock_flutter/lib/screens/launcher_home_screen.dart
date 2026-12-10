@@ -451,6 +451,8 @@ class LauncherHomeScreen extends StatelessWidget {
   }) {
     final isEssential =
         controller.isPackageEssential(installed.packageNameAndroid);
+    final isAlwaysAllowed = BudgetEngine.isAlwaysAllowedEssentialPackage(
+        installed.packageNameAndroid);
 
     showModalBottomSheet<void>(
       context: context,
@@ -487,7 +489,16 @@ class LauncherHomeScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                if (!isLocked)
+                if (isAlwaysAllowed)
+                  const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.verified_user_outlined,
+                        color: AppColors.emerald),
+                    title: Text('Always Allowed in Every Mode'),
+                    subtitle: Text(
+                        'Phone calls & text messages can never be blocked.'),
+                  )
+                else if (!isLocked)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.lock_outline,

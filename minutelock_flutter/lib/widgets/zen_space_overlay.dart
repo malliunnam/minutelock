@@ -1,20 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/minutelock_models.dart';
 import '../services/budget_engine.dart';
 import '../theme/app_theme.dart';
 
 /// OxygenOS Zen Space inspired full-screen calm mode (unbreakable until 00:00).
-/// Only Phone emergency dialer is accessible during an active Zen session.
-class ZenSpaceOverlay extends StatelessWidget {
+/// Phone calls and text messages remain allowed in every mode.
+class ZenSpaceOverlay extends StatefulWidget {
   const ZenSpaceOverlay({
     super.key,
     required this.remainingSeconds,
     required this.onOpenPhone,
+    required this.onOpenMessages,
   });
 
   final int remainingSeconds;
-  final ValueChanged<InstalledApp> onOpenPhone;
+  final VoidCallback onOpenPhone;
+  final VoidCallback onOpenMessages;
+
+  @override
+  State<ZenSpaceOverlay> createState() => _ZenSpaceOverlayState();
+}
+
+class _ZenSpaceOverlayState extends State<ZenSpaceOverlay> {
+  String? _statusMessage;
+
+  void _handleLaunch(String label, VoidCallback action) {
+    action();
+    setState(() {
+      _statusMessage = '$label opened — always allowed in every mode';
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,9 +55,10 @@ class ZenSpaceOverlay extends StatelessWidget {
                 constraints: BoxConstraints(
                   maxWidth: isWide ? 420 : double.infinity,
                 ),
-                child: Padding(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(AppSpacing.xl),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
@@ -85,7 +101,8 @@ class ZenSpaceOverlay extends StatelessWidget {
                                 size: 28, color: AppColors.emerald),
                             const SizedBox(height: 8),
                             Text(
-                              BudgetEngine.formatDurationHms(remainingSeconds),
+                              BudgetEngine.formatDurationHms(
+                                  widget.remainingSeconds),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 32,
@@ -109,7 +126,7 @@ class ZenSpaceOverlay extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        'All apps are paused until the Zen timer completes. Cannot be exited early.',
+                        'Phone calls & text messages remain allowed. All other apps stay paused until Zen completes.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.62),
@@ -118,34 +135,71 @@ class ZenSpaceOverlay extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      OutlinedButton.icon(
-                        onPressed: () => onOpenPhone(
-                          const InstalledApp(
-                            name: 'Phone',
-                            packageNameAndroid: 'com.google.android.dialer',
-                            isSystemEssential: true,
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                _handleLaunch('Phone Calls', widget.onOpenPhone),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.22),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 18, vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                            icon: const Icon(Icons.call_outlined,
+                                size: 17, color: AppColors.emerald),
+                            label: const Text(
+                              'Phone Calls',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.18),
+                          OutlinedButton.icon(
+                            onPressed: () => _handleLaunch(
+                                'Text Messages', widget.onOpenMessages),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.22),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 18, vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                            icon: const Icon(Icons.chat_bubble_outline_rounded,
+                                size: 16, color: AppColors.primary),
+                            label: const Text(
+                              'Messages',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                        icon: const Icon(Icons.call_outlined,
-                            size: 18, color: Colors.white),
-                        label: const Text(
-                          'Emergency Calls Only',
-                          style: TextStyle(
-                            color: Colors.white,
+                        ],
+                      ),
+                      if (_statusMessage != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          _statusMessage!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.emerald,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

@@ -161,6 +161,32 @@ void main() {
       controller.startZenMode(15);
       expect(controller.isZenActive, isTrue);
       expect(controller.isAnyLockActive, isTrue);
+
+      // Phone calls and Text Messages can never be locked in any mode.
+      controller.lockInstalledAppForMinutes(
+        const InstalledApp(
+          name: 'Phone',
+          packageNameAndroid: 'com.google.android.dialer',
+        ),
+        30,
+      );
+      controller.lockInstalledAppForMinutes(
+        const InstalledApp(
+          name: 'Messages',
+          packageNameAndroid: 'com.google.android.apps.messaging',
+        ),
+        30,
+      );
+      expect(
+        controller.getPackageLockReason('com.google.android.dialer').isLocked,
+        isFalse,
+      );
+      expect(
+        controller
+            .getPackageLockReason('com.google.android.apps.messaging')
+            .isLocked,
+        isFalse,
+      );
     });
   });
 
@@ -253,7 +279,8 @@ void main() {
       controller.startZenMode(25);
       await tester.pump();
       expect(find.text('ZEN SPACE • UNBREAKABLE'), findsOneWidget);
-      expect(find.text('Emergency Calls Only'), findsOneWidget);
+      expect(find.text('Phone Calls'), findsOneWidget);
+      expect(find.text('Messages'), findsOneWidget);
     });
   });
 }

@@ -34,6 +34,11 @@ class MinuteLockAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 
     private fun isPackageCurrentlyLocked(targetPackage: String): Boolean {
+        // Phone calls and text messages (SMS) are always allowed in every mode.
+        if (isAlwaysAllowedCommunicationPackage(targetPackage)) {
+            return false
+        }
+
         val raw = getSharedPreferences("minutelock_rules", Context.MODE_PRIVATE)
             .getString("rules_json", null) ?: return false
 
@@ -47,8 +52,8 @@ class MinuteLockAccessibilityService : AccessibilityService() {
             val zenEndsAtMs = root.optLong("zenEndsAtMs", 0L)
             val nowMs = System.currentTimeMillis()
 
-            // During OxygenOS-style Zen Space, block all non-dialer apps at OS level.
-            if (zenEndsAtMs > nowMs && !isEmergencyDialerPackage(targetPackage)) {
+            // During OxygenOS-style Zen Space, block all non-communication apps at OS level.
+            if (zenEndsAtMs > nowMs) {
                 return true
             }
 
@@ -137,11 +142,21 @@ class MinuteLockAccessibilityService : AccessibilityService() {
         return false
     }
 
-    private fun isEmergencyDialerPackage(pkg: String): Boolean {
-        return pkg == "com.google.android.dialer" ||
-            pkg == "com.android.dialer" ||
-            pkg == "com.samsung.android.dialer" ||
-            pkg == "com.oneplus.dialer" ||
-            pkg == "com.android.incallui"
+    private fun isAlwaysAllowedCommunicationPackage(pkg: String): Boolean {
+        val p = pkg.lowercase()
+        return p == "com.google.android.dialer" ||
+            p == "com.android.dialer" ||
+            p == "com.samsung.android.dialer" ||
+            p == "com.oneplus.dialer" ||
+            p == "com.android.incallui" ||
+            p == "com.samsung.android.incallui" ||
+            p == "com.android.server.telecom" ||
+            p.endsWith(".dialer") ||
+            p == "com.google.android.apps.messaging" ||
+            p == "com.android.mms" ||
+            p == "com.samsung.android.messaging" ||
+            p == "com.oneplus.mms" ||
+            p.endsWith(".mms") ||
+            p == "com.android.messaging"
     }
 }

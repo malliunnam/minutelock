@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/minutelock_models.dart';
+import '../services/budget_engine.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
@@ -245,7 +246,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _buildAppAndBudgetStep() {
     final allPickable = widget.controller.installedApps
-        .where((a) => !a.packageNameAndroid.contains('dialer'))
+        .where((a) =>
+            !BudgetEngine.isAlwaysAllowedEssentialPackage(a.packageNameAndroid))
         .toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
@@ -276,8 +278,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Expanded(
                 child: Text(
                   _selectedPackages.isEmpty
-                      ? 'Tap apps you want to limit — nothing is pre-selected.'
-                      : '${_selectedPackages.length} app${_selectedPackages.length == 1 ? '' : 's'} selected to guard.',
+                      ? 'Tap apps to limit (Calls & Messages stay always allowed).'
+                      : '${_selectedPackages.length} app${_selectedPackages.length == 1 ? '' : 's'} selected • Calls & SMS always allowed.',
                   style: TextStyle(
                     color: _selectedPackages.isEmpty
                         ? Colors.white.withValues(alpha: 0.65)

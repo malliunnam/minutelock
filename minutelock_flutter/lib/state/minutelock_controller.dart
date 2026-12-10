@@ -92,7 +92,10 @@ class MinuteLockController extends ChangeNotifier {
     final clamped = dailyLimitMinutes.clamp(5, 240);
     final updatedApps = _apps
         .map((a) => a.copyWith(
-              isSelected: selectedPackages.contains(a.packageNameAndroid),
+              isSelected:
+                  !BudgetEngine.isAlwaysAllowedEssentialPackage(
+                          a.packageNameAndroid) &&
+                      selectedPackages.contains(a.packageNameAndroid),
               usedMinutesToday: 0,
               usedSecondsRemainder: 0,
               opensToday: 0,
@@ -100,6 +103,7 @@ class MinuteLockController extends ChangeNotifier {
         .toList();
 
     for (final pkg in selectedPackages) {
+      if (BudgetEngine.isAlwaysAllowedEssentialPackage(pkg)) continue;
       final alreadyTracked =
           updatedApps.any((a) => a.packageNameAndroid == pkg);
       if (!alreadyTracked) {
@@ -385,8 +389,33 @@ class MinuteLockController extends ChangeNotifier {
     notifyListeners();
   }
 
+  InstalledApp resolveAlwaysAllowedApp({required bool isMessages}) {
+    for (final app in _installedApps) {
+      final p = app.packageNameAndroid.toLowerCase();
+      if (!BudgetEngine.isAlwaysAllowedEssentialPackage(p)) continue;
+      final isSmsPkg = p.contains('messaging') || p.endsWith('.mms');
+      if (isMessages && isSmsPkg) return app;
+      if (!isMessages && !isSmsPkg) return app;
+    }
+    return isMessages
+        ? const InstalledApp(
+            name: 'Messages',
+            packageNameAndroid: 'com.google.android.apps.messaging',
+            isSystemEssential: true,
+          )
+        : const InstalledApp(
+            name: 'Phone',
+            packageNameAndroid: 'com.google.android.dialer',
+            isSystemEssential: true,
+          );
+  }
+
   /// Locks any app from the Launcher App Drawer, creating a monitored entry if needed.
   void lockInstalledAppForMinutes(InstalledApp installed, int minutes) {
+    if (BudgetEngine.isAlwaysAllowedEssentialPackage(
+        installed.packageNameAndroid)) {
+      return;
+    }
     var existing = findMonitoredByPackage(installed.packageNameAndroid);
     if (existing == null) {
       final createdId = installed.packageNameAndroid.replaceAll('.', '_');

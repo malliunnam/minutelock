@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/minutelock_models.dart';
+import '../services/budget_engine.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_badge.dart';
@@ -487,6 +488,8 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
   }) {
     final controller = widget.controller;
     final isEssential = controller.isPackageEssential(app.packageNameAndroid);
+    final isAlwaysAllowed =
+        BudgetEngine.isAlwaysAllowedEssentialPackage(app.packageNameAndroid);
 
     showModalBottomSheet<void>(
       context: context,
@@ -523,7 +526,16 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                if (!isLocked)
+                if (isAlwaysAllowed)
+                  const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.verified_user_outlined,
+                        color: AppColors.emerald),
+                    title: Text('Always Allowed in Every Mode'),
+                    subtitle: Text(
+                        'Phone calls & text messages can never be blocked.'),
+                  )
+                else if (!isLocked)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.lock_outline,
