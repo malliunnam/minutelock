@@ -36,9 +36,14 @@ class LauncherHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cfg = controller.customization;
+    final accent = cfg.accentTheme.color;
     final now = controller.now;
+    final displayHour = cfg.use24HourClock
+        ? now.hour
+        : (now.hour % 12 == 0 ? 12 : now.hour % 12);
     final timeStr =
-        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+        '${displayHour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const months = [
       'Jan',
@@ -62,9 +67,9 @@ class LauncherHomeScreen extends StatelessWidget {
     final isExhausted = summary.totalRemainingSeconds <= 0;
     final gaugeColor = (isQuickFocusActive || isExhausted)
         ? AppColors.crimson
-        : AppColors.emerald;
+        : accent;
 
-    const dockPackages = MinuteLockController.dockPackages;
+    final dockPackages = controller.activeDockPackages;
 
     final dockApps = [
       for (final pkg in dockPackages)
@@ -136,10 +141,13 @@ class LauncherHomeScreen extends StatelessWidget {
                       _HeroOsClock(
                         timeStr: timeStr,
                         preset: controller.osPreset,
+                        clockStyle: cfg.clockStyle,
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
+                        cfg.use24HourClock
+                            ? '$dateStr  •  ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left'
+                            : '$dateStr • ${now.hour >= 12 ? 'PM' : 'AM'} • ${BudgetEngine.formatMinutesSeconds(summary.totalRemainingSeconds)} left',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.78),
                           fontSize: 12,
@@ -172,7 +180,8 @@ class LauncherHomeScreen extends StatelessWidget {
                         LiquidGlassSurface(
                           borderRadius: 999,
                           enableBlur: false,
-                          baseOpacity: 0.10,
+                          baseOpacity:
+                              (0.10 * cfg.glassIntensity).clamp(0.05, 0.22),
                           highlightOpacity: 0.36,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 5),
@@ -202,7 +211,25 @@ class LauncherHomeScreen extends StatelessWidget {
                                 width: 1,
                                 height: 12,
                                 margin:
-                                    const EdgeInsets.symmetric(horizontal: 8),
+                                    const EdgeInsets.symmetric(horizontal: 7),
+                                color: Colors.white.withValues(alpha: 0.20),
+                              ),
+                              GestureDetector(
+                                onTap: onOpenWallpaperPicker,
+                                child: Tooltip(
+                                  message: 'Customize Launcher',
+                                  child: Icon(
+                                    Icons.palette_outlined,
+                                    size: 13,
+                                    color: accent,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 12,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 7),
                                 color: Colors.white.withValues(alpha: 0.20),
                               ),
                               GestureDetector(
@@ -219,13 +246,13 @@ class LauncherHomeScreen extends StatelessWidget {
                                   onStartRearrange: () =>
                                       controller.setEditHomeMode(true),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.help_outline_rounded,
-                                        size: 11.5, color: Color(0xFF6EE7B7)),
-                                    SizedBox(width: 4),
-                                    Text(
+                                        size: 11.5, color: accent),
+                                    const SizedBox(width: 4),
+                                    const Text(
                                       'Guide',
                                       style: TextStyle(
                                         color: Colors.white,
@@ -242,7 +269,8 @@ class LauncherHomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                GestureDetector(
+                if (cfg.showBudgetGauge)
+                  GestureDetector(
                   onTap: () => _showQuickFocusSheet(context),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -286,26 +314,31 @@ class LauncherHomeScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
 
             // ColorOS 2x2 Large Vault Folder + OriginOS Atomic Focus/Zen Widget
-            AtomicWidgetsRow(
-              controller: controller,
-              onOpenDrawer: onOpenDrawer,
-              onOpenZenStudio: onOpenZenStudio,
-            ),
+            if (cfg.showWidgetsRow) ...[
+              AtomicWidgetsRow(
+                controller: controller,
+                onOpenDrawer: onOpenDrawer,
+                onOpenZenStudio: onOpenZenStudio,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
 
-            const SizedBox(height: AppSpacing.sm),
-
-            // Tactile 4-Column Home Screen Icon Grid (Never intercepts PageView vertical swipes)
+            // Tactile Customizable Home Screen Icon Grid
             Expanded(
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cfg.gridColumns,
                     mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.90,
+                    crossAxisSpacing: cfg.gridColumns >= 5 ? 8 : 12,
+                    childAspectRatio: cfg.gridColumns >= 5
+                        ? 0.78
+                        : cfg.showHomeLabels
+                            ? 0.90
+                            : 1.05,
                   ),
                   itemCount: homeApps.length,
                   itemBuilder: (context, index) {
@@ -321,9 +354,16 @@ class LauncherHomeScreen extends StatelessWidget {
                                 .findMonitoredByPackage(app.packageNameAndroid)
                                 ?.id;
 
+                    final effectiveIconSize = cfg.gridColumns >= 5 &&
+                            cfg.iconSize == LauncherIconSize.large
+                        ? 50.0
+                        : cfg.iconSize.px;
+
                     final tile = TactileAppTile(
                       app: app,
-                      iconSize: 52,
+                      iconSize: effectiveIconSize,
+                      showLabel: cfg.showHomeLabels,
+                      iconShape: cfg.iconShape,
                       isLocked: isLocked,
                       isSimulating: isSimulating,
                       remainingSeconds: reason.remainingSeconds,
@@ -377,6 +417,7 @@ class LauncherHomeScreen extends StatelessWidget {
                                     packageName: app.packageNameAndroid,
                                     iconBytes: app.iconBytes,
                                     size: 56,
+                                    iconShape: cfg.iconShape,
                                   ),
                                 ),
                               ),
@@ -492,38 +533,41 @@ class LauncherHomeScreen extends StatelessWidget {
 
             const SizedBox(height: 10),
 
-            // Signature Deep-Blur Floating iOS Liquid Glass Dock (4 Core Icons)
-            LiquidGlassSurface(
-              borderRadius: 30,
-              blurSigma: 30,
-              baseOpacity: 0.12,
-              highlightOpacity: 0.48,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  for (final app in dockApps)
-                    TactileAppTile(
-                      app: app,
-                      iconSize: 48,
-                      showLabel: false,
-                      isLocked: controller
-                          .getPackageLockReason(app.packageNameAndroid)
-                          .isLocked,
-                      onTap: () => controller.launchFromLauncher(app),
-                      onLongPress: () => _showAppOptionsSheet(
-                        context,
-                        installed: app,
-                        isMonitored:
-                            controller.isPackageMonitored(app.packageNameAndroid),
+            // Signature Deep-Blur Floating iOS Liquid Glass Dock (Customizable Apps)
+            if (cfg.showDockBar)
+              LiquidGlassSurface(
+                borderRadius: 30,
+                blurSigma: 30,
+                baseOpacity: (0.12 * cfg.glassIntensity).clamp(0.06, 0.24),
+                highlightOpacity: 0.48,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    for (final app in dockApps)
+                      TactileAppTile(
+                        app: app,
+                        iconSize: dockApps.length >= 5 ? 42 : 48,
+                        showLabel: false,
+                        iconShape: cfg.iconShape,
                         isLocked: controller
                             .getPackageLockReason(app.packageNameAndroid)
                             .isLocked,
+                        onTap: () => controller.launchFromLauncher(app),
+                        onLongPress: () => _showAppOptionsSheet(
+                          context,
+                          installed: app,
+                          isMonitored: controller
+                              .isPackageMonitored(app.packageNameAndroid),
+                          isLocked: controller
+                              .getPackageLockReason(app.packageNameAndroid)
+                              .isLocked,
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
             const SizedBox(height: 8),
 
@@ -689,6 +733,26 @@ class LauncherHomeScreen extends StatelessWidget {
               ),
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                controller.activeDockPackages
+                        .contains(installed.packageNameAndroid)
+                    ? Icons.dock_rounded
+                    : Icons.add_to_home_screen_rounded,
+                color: AppColors.emerald,
+              ),
+              title: Text(
+                controller.activeDockPackages
+                        .contains(installed.packageNameAndroid)
+                    ? 'Remove from Bottom Dock'
+                    : 'Pin to Bottom Dock',
+              ),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                controller.toggleDockApp(installed.packageNameAndroid);
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.open_with_rounded,
                   color: AppColors.textSecondary),
               title: const Text('Move / Rearrange Home Icons'),
@@ -696,6 +760,17 @@ class LauncherHomeScreen extends StatelessWidget {
               onTap: () {
                 Navigator.of(sheetCtx).pop();
                 controller.setEditHomeMode(true);
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.palette_outlined,
+                  color: AppColors.textSecondary),
+              title: const Text('Customize Launcher Style & Grid'),
+              subtitle: const Text('Clock, icon size/shape, grid, dock & glass'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                onOpenWallpaperPicker();
               },
             ),
           ],
@@ -709,22 +784,32 @@ class _HeroOsClock extends StatelessWidget {
   const _HeroOsClock({
     required this.timeStr,
     required this.preset,
+    required this.clockStyle,
   });
 
   final String timeStr;
   final OsLauncherPreset preset;
+  final LauncherClockStyle clockStyle;
 
   @override
   Widget build(BuildContext context) {
-    final useOnePlusRedOne = preset == OsLauncherPreset.oxygenOs ||
-        preset == OsLauncherPreset.hybrid;
-    final useBoldOrigin = preset == OsLauncherPreset.originOs;
+    final useOnePlusRedOne = switch (clockStyle) {
+      LauncherClockStyle.osAuto =>
+        preset == OsLauncherPreset.oxygenOs || preset == OsLauncherPreset.hybrid,
+      LauncherClockStyle.redAccent => true,
+      LauncherClockStyle.editorial || LauncherClockStyle.boldSans => false,
+    };
+    final useBold = switch (clockStyle) {
+      LauncherClockStyle.osAuto => preset == OsLauncherPreset.originOs,
+      LauncherClockStyle.boldSans => true,
+      LauncherClockStyle.redAccent || LauncherClockStyle.editorial => false,
+    };
 
     final baseStyle = TextStyle(
       color: Colors.white,
       fontSize: 54,
-      fontWeight: useBoldOrigin ? FontWeight.w600 : FontWeight.w200,
-      letterSpacing: useBoldOrigin ? -1.8 : -2.4,
+      fontWeight: useBold ? FontWeight.w600 : FontWeight.w200,
+      letterSpacing: useBold ? -1.8 : -2.4,
       height: 0.92,
       fontFeatures: const [FontFeature.tabularFigures()],
       shadows: [

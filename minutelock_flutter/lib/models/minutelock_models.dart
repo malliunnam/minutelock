@@ -69,6 +69,176 @@ enum OsLauncherPreset {
   final String label;
 }
 
+enum LauncherIconShape {
+  squircle('Squircle'),
+  circle('Circle'),
+  rounded('Soft Square');
+
+  const LauncherIconShape(this.label);
+  final String label;
+}
+
+enum LauncherIconSize {
+  compact('Compact', 44),
+  balanced('Balanced', 52),
+  large('Large', 58);
+
+  const LauncherIconSize(this.label, this.px);
+  final String label;
+  final double px;
+}
+
+enum LauncherClockStyle {
+  osAuto('OS Auto'),
+  redAccent('OnePlus Red-1'),
+  editorial('Editorial Light'),
+  boldSans('Bold Compact');
+
+  const LauncherClockStyle(this.label);
+  final String label;
+}
+
+enum LauncherAccentTheme {
+  emerald('Emerald', Color(0xFF10B981)),
+  sky('Sky Ice', Color(0xFF38BDF8)),
+  crimson('Crimson', Color(0xFFEB0028)),
+  violet('Violet', Color(0xFFA78BFA)),
+  amber('Amber', Color(0xFFF59E0B));
+
+  const LauncherAccentTheme(this.label, this.color);
+  final String label;
+  final Color color;
+}
+
+/// Full user customization settings for Home, Clock, Icons, Dock, and Glass.
+class LauncherCustomization {
+  const LauncherCustomization({
+    this.gridColumns = 4,
+    this.iconSize = LauncherIconSize.balanced,
+    this.iconShape = LauncherIconShape.squircle,
+    this.showHomeLabels = true,
+    this.use24HourClock = true,
+    this.clockStyle = LauncherClockStyle.osAuto,
+    this.showWidgetsRow = true,
+    this.showBudgetGauge = true,
+    this.showDockBar = true,
+    this.accentTheme = LauncherAccentTheme.emerald,
+    this.glassIntensity = 1.0,
+    this.dockPackages = defaultDockPackages,
+  });
+
+  static const List<String> defaultDockPackages = [
+    'com.google.android.dialer',
+    'com.google.android.apps.messaging',
+    'com.android.chrome',
+    'com.android.camera2',
+  ];
+
+  final int gridColumns;
+  final LauncherIconSize iconSize;
+  final LauncherIconShape iconShape;
+  final bool showHomeLabels;
+  final bool use24HourClock;
+  final LauncherClockStyle clockStyle;
+  final bool showWidgetsRow;
+  final bool showBudgetGauge;
+  final bool showDockBar;
+  final LauncherAccentTheme accentTheme;
+  final double glassIntensity;
+  final List<String> dockPackages;
+
+  LauncherCustomization copyWith({
+    int? gridColumns,
+    LauncherIconSize? iconSize,
+    LauncherIconShape? iconShape,
+    bool? showHomeLabels,
+    bool? use24HourClock,
+    LauncherClockStyle? clockStyle,
+    bool? showWidgetsRow,
+    bool? showBudgetGauge,
+    bool? showDockBar,
+    LauncherAccentTheme? accentTheme,
+    double? glassIntensity,
+    List<String>? dockPackages,
+  }) {
+    return LauncherCustomization(
+      gridColumns: (gridColumns ?? this.gridColumns).clamp(3, 5),
+      iconSize: iconSize ?? this.iconSize,
+      iconShape: iconShape ?? this.iconShape,
+      showHomeLabels: showHomeLabels ?? this.showHomeLabels,
+      use24HourClock: use24HourClock ?? this.use24HourClock,
+      clockStyle: clockStyle ?? this.clockStyle,
+      showWidgetsRow: showWidgetsRow ?? this.showWidgetsRow,
+      showBudgetGauge: showBudgetGauge ?? this.showBudgetGauge,
+      showDockBar: showDockBar ?? this.showDockBar,
+      accentTheme: accentTheme ?? this.accentTheme,
+      glassIntensity: (glassIntensity ?? this.glassIntensity).clamp(0.6, 1.5),
+      dockPackages: dockPackages ?? this.dockPackages,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'gridColumns': gridColumns,
+        'iconSize': iconSize.name,
+        'iconShape': iconShape.name,
+        'showHomeLabels': showHomeLabels,
+        'use24HourClock': use24HourClock,
+        'clockStyle': clockStyle.name,
+        'showWidgetsRow': showWidgetsRow,
+        'showBudgetGauge': showBudgetGauge,
+        'showDockBar': showDockBar,
+        'accentTheme': accentTheme.name,
+        'glassIntensity': glassIntensity,
+        'dockPackages': dockPackages,
+      };
+
+  factory LauncherCustomization.fromJson(Map<dynamic, dynamic> json) {
+    final cols = json['gridColumns'];
+    final iconSizeName = json['iconSize']?.toString();
+    final iconShapeName = json['iconShape']?.toString();
+    final clockStyleName = json['clockStyle']?.toString();
+    final accentName = json['accentTheme']?.toString();
+    final glassRaw = json['glassIntensity'];
+    final dockRaw = json['dockPackages'];
+
+    return LauncherCustomization(
+      gridColumns: cols is int ? cols.clamp(3, 5) : 4,
+      iconSize: LauncherIconSize.values.firstWhere(
+        (v) => v.name == iconSizeName,
+        orElse: () => LauncherIconSize.balanced,
+      ),
+      iconShape: LauncherIconShape.values.firstWhere(
+        (v) => v.name == iconShapeName,
+        orElse: () => LauncherIconShape.squircle,
+      ),
+      showHomeLabels:
+          json['showHomeLabels'] is bool ? json['showHomeLabels'] as bool : true,
+      use24HourClock:
+          json['use24HourClock'] is bool ? json['use24HourClock'] as bool : true,
+      clockStyle: LauncherClockStyle.values.firstWhere(
+        (v) => v.name == clockStyleName,
+        orElse: () => LauncherClockStyle.osAuto,
+      ),
+      showWidgetsRow:
+          json['showWidgetsRow'] is bool ? json['showWidgetsRow'] as bool : true,
+      showBudgetGauge: json['showBudgetGauge'] is bool
+          ? json['showBudgetGauge'] as bool
+          : true,
+      showDockBar:
+          json['showDockBar'] is bool ? json['showDockBar'] as bool : true,
+      accentTheme: LauncherAccentTheme.values.firstWhere(
+        (v) => v.name == accentName,
+        orElse: () => LauncherAccentTheme.emerald,
+      ),
+      glassIntensity:
+          glassRaw is num ? glassRaw.toDouble().clamp(0.6, 1.5) : 1.0,
+      dockPackages: dockRaw is List && dockRaw.isNotEmpty
+          ? dockRaw.map((e) => e.toString()).take(5).toList()
+          : defaultDockPackages,
+    );
+  }
+}
+
 class InstalledApp {
   const InstalledApp({
     required this.name,

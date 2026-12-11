@@ -391,6 +391,7 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                         child: TactileAppTile(
                           app: app,
                           iconSize: 44,
+                          iconShape: controller.customization.iconShape,
                           onTap: () => controller.launchFromLauncher(app),
                           onLongPress: () => showDrawerAppMenu(
                             context,
@@ -459,6 +460,8 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                                     return TactileAppTile(
                                       app: app,
                                       iconSize: 52,
+                                      iconShape:
+                                          controller.customization.iconShape,
                                       isLocked: isLocked,
                                       remainingSeconds:
                                           reason.remainingSeconds,
@@ -629,6 +632,8 @@ class IosAppLibraryGrid extends StatelessWidget {
                                   packageName: app.packageNameAndroid,
                                   iconBytes: app.iconBytes,
                                   size: 16,
+                                  iconShape:
+                                      controller.customization.iconShape,
                                 ),
                             ],
                           ),
@@ -828,6 +833,7 @@ class _LibraryAppTile extends StatelessWidget {
           isLocked: reason.isLocked,
           remainingSeconds: reason.remainingSeconds,
           size: 46,
+          iconShape: controller.customization.iconShape,
         ),
       ),
     );
@@ -913,6 +919,24 @@ void showDrawerAppMenu(
                 controller.toggleEssentialPin(app.packageNameAndroid);
               },
             ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              controller.activeDockPackages.contains(app.packageNameAndroid)
+                  ? Icons.dock_rounded
+                  : Icons.add_to_home_screen_rounded,
+              color: AppColors.emerald,
+            ),
+            title: Text(
+              controller.activeDockPackages.contains(app.packageNameAndroid)
+                  ? 'Remove from Bottom Dock'
+                  : 'Pin to Bottom Dock',
+            ),
+            onTap: () {
+              Navigator.of(sheetCtx).pop();
+              controller.toggleDockApp(app.packageNameAndroid);
+            },
+          ),
         ],
       );
     },

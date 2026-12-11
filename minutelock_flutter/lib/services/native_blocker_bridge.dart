@@ -185,6 +185,7 @@ class NativeBlockerBridge {
     Map<String, DateTime> appLockUntil = const {},
     DateTime? quickFocusEndsAt,
     DateTime? zenEndsAt,
+    Map<String, dynamic>? customization,
   }) async {
     final lockedUntilMs = <String, int>{
       for (final entry in appLockUntil.entries)
@@ -205,6 +206,7 @@ class NativeBlockerBridge {
       'appLockUntilMs': lockedUntilMs,
       'quickFocusEndsAtMs': quickFocusEndsAt?.millisecondsSinceEpoch,
       'zenEndsAtMs': zenEndsAt?.millisecondsSinceEpoch,
+      'customization': ?customization,
     });
     if (kIsWeb) {
       web_storage.saveWebPersistedRules(payload);

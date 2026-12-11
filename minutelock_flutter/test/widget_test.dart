@@ -250,6 +250,22 @@ void main() {
       Navigator.of(tester.element(find.text('Launcher OS Style'))).pop();
       await tester.pumpAndSettle();
 
+      // Verify Full Customize Studio opens & updates Grid, Icon Shape, Dock
+      await tester.tap(find.byTooltip('Customize Launcher'));
+      await tester.pumpAndSettle();
+      expect(find.text('Customize Launcher'), findsOneWidget);
+      await tester.tap(find.text('Icons'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5 × Grid'));
+      await tester.tap(find.text('Circle'));
+      await tester.pumpAndSettle();
+      expect(controller.customization.gridColumns, 5);
+      expect(controller.customization.iconShape, LauncherIconShape.circle);
+      controller.toggleDockApp('com.spotify.music');
+      expect(controller.activeDockPackages, contains('com.spotify.music'));
+      Navigator.of(tester.element(find.text('Customize Launcher'))).pop();
+      await tester.pumpAndSettle();
+
       // Verify Interactive Feature Guide sheet opens & explains gestures
       await tester.tap(find.text('Guide'));
       await tester.pumpAndSettle();

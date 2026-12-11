@@ -15,6 +15,7 @@ class TactileAppTile extends StatefulWidget {
     this.remainingSeconds = 0,
     this.iconSize = 52,
     this.showLabel = true,
+    this.iconShape = LauncherIconShape.squircle,
   });
 
   final InstalledApp app;
@@ -25,6 +26,7 @@ class TactileAppTile extends StatefulWidget {
   final int remainingSeconds;
   final double iconSize;
   final bool showLabel;
+  final LauncherIconShape iconShape;
 
   @override
   State<TactileAppTile> createState() => _TactileAppTileState();
@@ -49,6 +51,7 @@ class _TactileAppTileState extends State<TactileAppTile> {
             isLocked: widget.isLocked,
             remainingSeconds: widget.remainingSeconds,
             size: widget.iconSize,
+            iconShape: widget.iconShape,
           ),
           if (widget.showLabel) ...[
             const SizedBox(height: 6),

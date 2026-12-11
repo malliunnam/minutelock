@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../models/minutelock_models.dart';
 import '../services/budget_engine.dart';
 import '../theme/app_theme.dart';
 
@@ -36,6 +37,7 @@ class AppBadge extends StatelessWidget {
     this.isLocked = false,
     this.remainingSeconds = 0,
     this.size = 54,
+    this.iconShape = LauncherIconShape.squircle,
   });
 
   final String appName;
@@ -44,28 +46,35 @@ class AppBadge extends StatelessWidget {
   final bool isLocked;
   final int remainingSeconds;
   final double size;
+  final LauncherIconShape iconShape;
 
   @override
   Widget build(BuildContext context) {
-    final squircleShape = ContinuousRectangleBorder(
-      borderRadius: BorderRadius.circular(size * 0.44),
-    );
+    final ShapeBorder tileShape = switch (iconShape) {
+      LauncherIconShape.squircle => ContinuousRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.44),
+        ),
+      LauncherIconShape.circle => const CircleBorder(),
+      LauncherIconShape.rounded => RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.24),
+        ),
+    };
     final spec = _resolveBrandSpec(packageName, appName);
 
     Widget iconBody;
     if (iconBytes != null && iconBytes!.isNotEmpty) {
       iconBody = ClipPath(
-        clipper: ShapeBorderClipper(shape: squircleShape),
+        clipper: ShapeBorderClipper(shape: tileShape),
         child: Image.memory(
           iconBytes!,
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _buildSculptedTile(spec, squircleShape),
+          errorBuilder: (_, _, _) => _buildSculptedTile(spec, tileShape),
         ),
       );
     } else {
-      iconBody = _buildSculptedTile(spec, squircleShape);
+      iconBody = _buildSculptedTile(spec, tileShape);
     }
 
     return SizedBox(
@@ -81,7 +90,7 @@ class AppBadge extends StatelessWidget {
               width: size,
               height: size,
               decoration: ShapeDecoration(
-                shape: squircleShape,
+                shape: tileShape,
                 shadows: isLocked
                     ? null
                     : [
@@ -151,7 +160,7 @@ class AppBadge extends StatelessWidget {
 
   Widget _buildSculptedTile(
     _BrandIconSpec spec,
-    ContinuousRectangleBorder shape,
+    ShapeBorder shape,
   ) {
     return ClipPath(
       clipper: ShapeBorderClipper(shape: shape),

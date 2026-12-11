@@ -31,6 +31,7 @@ class MinuteLockController extends ChangeNotifier {
   bool _hasCompletedOnboarding;
   WallpaperStyle _wallpaperStyle = WallpaperStyle.iosLiquidGlass;
   OsLauncherPreset _osPreset = OsLauncherPreset.hybrid;
+  LauncherCustomization _customization = const LauncherCustomization();
 
   List<MonitoredApp> _apps = DefaultState.apps();
   List<InstalledApp> _installedApps = DefaultState.installedApps();
@@ -73,6 +74,8 @@ class MinuteLockController extends ChangeNotifier {
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
   WallpaperStyle get wallpaperStyle => _wallpaperStyle;
   OsLauncherPreset get osPreset => _osPreset;
+  LauncherCustomization get customization => _customization;
+  List<String> get activeDockPackages => _customization.dockPackages;
   bool get isEditHomeMode => _isEditHomeMode;
   List<MonitoredApp> get apps => List.unmodifiable(_apps);
   List<InstalledApp> get installedApps => List.unmodifiable(_installedApps);
@@ -177,31 +180,67 @@ class MinuteLockController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateCustomization(LauncherCustomization next) {
+    _customization = next;
+    _syncRules();
+    notifyListeners();
+  }
+
+  void mutateCustomization(
+    LauncherCustomization Function(LauncherCustomization current) updater,
+  ) {
+    _customization = updater(_customization);
+    _syncRules();
+    notifyListeners();
+  }
+
+  void toggleDockApp(String packageName) {
+    final current = List<String>.from(_customization.dockPackages);
+    if (current.contains(packageName)) {
+      if (current.length <= 2) return; // Keep at least 2 dock slots
+      current.remove(packageName);
+    } else {
+      if (current.length >= 5) {
+        current.removeAt(0);
+      }
+      current.add(packageName);
+    }
+    _customization = _customization.copyWith(dockPackages: current);
+    _syncRules();
+    notifyListeners();
+  }
+
+  void resetCustomizationToDefaults() {
+    _wallpaperStyle = WallpaperStyle.iosLiquidGlass;
+    _osPreset = OsLauncherPreset.hybrid;
+    _customization = const LauncherCustomization();
+    _syncRules();
+    notifyListeners();
+  }
+
   void setEditHomeMode(bool editing) {
     if (_isEditHomeMode == editing) return;
     _isEditHomeMode = editing;
     notifyListeners();
   }
 
-  static const List<String> dockPackages = [
-    'com.google.android.dialer',
-    'com.google.android.apps.messaging',
-    'com.android.chrome',
-    'com.android.camera2',
-  ];
+  static const List<String> dockPackages =
+      LauncherCustomization.defaultDockPackages;
 
   List<InstalledApp> get homeGridApps {
+    final activeDock = _customization.dockPackages;
     final desired = <InstalledApp>[
       for (final m in _apps.where((a) => a.isSelected))
-        _installedApps
-                .where((i) => i.packageNameAndroid == m.packageNameAndroid)
-                .firstOrNull ??
-            InstalledApp(
-              name: m.name,
-              packageNameAndroid: m.packageNameAndroid,
-            ),
+        if (!activeDock.contains(m.packageNameAndroid))
+          _installedApps
+                  .where((i) => i.packageNameAndroid == m.packageNameAndroid)
+                  .firstOrNull ??
+              InstalledApp(
+                name: m.name,
+                packageNameAndroid: m.packageNameAndroid,
+              ),
       for (final essential in essentialApps)
-        if (!dockPackages.contains(essential.packageNameAndroid)) essential,
+        if (!activeDock.contains(essential.packageNameAndroid)) essential,
       for (final pkg in const [
         'com.whatsapp',
         'com.spotify.music',
@@ -211,7 +250,7 @@ class MinuteLockController extends ChangeNotifier {
         if (!_apps
                 .any((a) => a.isSelected && a.packageNameAndroid == pkg) &&
             !essentialApps.any((e) => e.packageNameAndroid == pkg) &&
-            !dockPackages.contains(pkg))
+            !activeDock.contains(pkg))
           ..._installedApps.where((i) => i.packageNameAndroid == pkg),
     ];
 
@@ -224,8 +263,9 @@ class MinuteLockController extends ChangeNotifier {
         _homeGridOrder.add(app.packageNameAndroid);
       }
     }
+    final maxHomeCount = (_customization.gridColumns * 2).clamp(6, 10);
     return [
-      for (final pkg in _homeGridOrder.take(8))
+      for (final pkg in _homeGridOrder.take(maxHomeCount))
         if (byPkg[pkg] != null) byPkg[pkg]!,
     ];
   }
@@ -783,6 +823,10 @@ class MinuteLockController extends ChangeNotifier {
           }
         }
       }
+      final customRaw = decoded['customization'];
+      if (customRaw is Map) {
+        _customization = LauncherCustomization.fromJson(customRaw);
+      }
       final savedPins = decoded['pinnedEssentialPackages'];
       if (savedPins is List) {
         _pinnedEssentialPackages
@@ -919,6 +963,7 @@ class MinuteLockController extends ChangeNotifier {
       appLockUntil: _appLockUntil,
       quickFocusEndsAt: _quickFocusEndsAt,
       zenEndsAt: _zenEndsAt,
+      customization: _customization.toJson(),
     );
   }
 

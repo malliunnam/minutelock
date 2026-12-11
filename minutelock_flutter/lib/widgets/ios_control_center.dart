@@ -435,9 +435,9 @@ class _IosControlCenterOverlayState extends State<_IosControlCenterOverlay> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: _ActionTile(
-                                    icon: Icons.wallpaper_rounded,
-                                    label: 'Wallpapers',
-                                    color: const Color(0xFF38BDF8),
+                                    icon: Icons.palette_outlined,
+                                    label: 'Customize',
+                                    color: c.customization.accentTheme.color,
                                     onTap: widget.onOpenWallpaperPicker,
                                   ),
                                 ),
