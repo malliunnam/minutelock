@@ -74,16 +74,25 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
     final miniCluster = folderApps.skip(3).take(4).toList();
     final isAudio = controller.isAmbientFocusAudioOn;
     final completedBlocks = controller.focusCheckIns;
+    final cfg = controller.customization;
+    final isCompact = cfg.folderSize == LauncherFolderSize.compact;
+    final folderHeight = cfg.folderSize.height;
+    final cardPadding = EdgeInsets.all(isCompact ? 8 : 10);
+    final folderTileSize = switch (cfg.folderSize) {
+      LauncherFolderSize.compact => 34.0,
+      LauncherFolderSize.standard => 42.0,
+      LauncherFolderSize.expanded => 48.0,
+    };
 
     return Row(
       children: [
         // 2x2 Large Glass Folder (Real Installed Apps)
         Expanded(
           child: LiquidGlassSurface(
-            height: 132,
+            height: folderHeight,
             borderRadius: 26,
             enableBlur: false,
-            padding: const EdgeInsets.all(10),
+            padding: cardPadding,
             baseOpacity: 0.12,
             highlightOpacity: 0.44,
             child: Column(
@@ -98,12 +107,16 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                           if (primaryThree.isNotEmpty)
                             _FolderDirectIcon(
                               app: primaryThree[0],
+                              size: folderTileSize,
+                              iconShape: cfg.iconShape,
                               onTap: () =>
                                   controller.launchFromLauncher(primaryThree[0]),
                             ),
                           if (primaryThree.length > 1)
                             _FolderDirectIcon(
                               app: primaryThree[1],
+                              size: folderTileSize,
+                              iconShape: cfg.iconShape,
                               onTap: () =>
                                   controller.launchFromLauncher(primaryThree[1]),
                             ),
@@ -115,6 +128,8 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                           if (primaryThree.length > 2)
                             _FolderDirectIcon(
                               app: primaryThree[2],
+                              size: folderTileSize,
+                              iconShape: cfg.iconShape,
                               onTap: () =>
                                   controller.launchFromLauncher(primaryThree[2]),
                             ),
@@ -126,8 +141,8 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                               apps: folderApps,
                             ),
                             child: Container(
-                              width: 44,
-                              height: 44,
+                              width: folderTileSize,
+                              height: folderTileSize,
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.10),
@@ -186,13 +201,13 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
         ),
         const SizedBox(width: 12),
 
-        // Real OriginOS 5 Interactive Atomic Card (Audio Disc + Tactile Habit Bars + Zen)
+        // Interactive Atomic Focus Card (Audio Disc + Habit Bars + Zen)
         Expanded(
           child: LiquidGlassSurface(
-            height: 132,
+            height: folderHeight,
             borderRadius: 26,
             enableBlur: false,
-            padding: const EdgeInsets.all(10),
+            padding: cardPadding,
             baseOpacity: 0.12,
             highlightOpacity: 0.44,
             accentGlowColor:
@@ -210,8 +225,8 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                         child: RotationTransition(
                           turns: _discController,
                         child: Container(
-                          width: 38,
-                          height: 38,
+                          width: isCompact ? 30 : 38,
+                          height: isCompact ? 30 : 38,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: SweepGradient(
@@ -244,8 +259,8 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                           ),
                           child: Center(
                             child: Container(
-                              width: 18,
-                              height: 18,
+                              width: isCompact ? 15 : 18,
+                              height: isCompact ? 15 : 18,
                               decoration: const BoxDecoration(
                                 color: Color(0xFF060913),
                                 shape: BoxShape.circle,
@@ -254,7 +269,7 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                                 isAudio
                                     ? Icons.pause_rounded
                                     : Icons.play_arrow_rounded,
-                                size: 12,
+                                size: isCompact ? 10 : 12,
                                 color: Colors.white,
                               ),
                             ),
@@ -361,7 +376,7 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                       : controller.startZenMode(25),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: EdgeInsets.symmetric(vertical: isCompact ? 5 : 8),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
@@ -501,10 +516,14 @@ class _FolderDirectIcon extends StatelessWidget {
   const _FolderDirectIcon({
     required this.app,
     required this.onTap,
+    this.size = 42,
+    this.iconShape = LauncherIconShape.squircle,
   });
 
   final InstalledApp app;
   final VoidCallback onTap;
+  final double size;
+  final LauncherIconShape iconShape;
 
   @override
   Widget build(BuildContext context) {
@@ -516,7 +535,8 @@ class _FolderDirectIcon extends StatelessWidget {
           appName: app.name,
           packageName: app.packageNameAndroid,
           iconBytes: app.iconBytes,
-          size: 44,
+          size: size,
+          iconShape: iconShape,
         ),
       ),
     );

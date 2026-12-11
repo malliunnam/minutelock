@@ -258,9 +258,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('5 × Grid'));
       await tester.tap(find.text('Circle'));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -220));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Small'));
       await tester.pumpAndSettle();
       expect(controller.customization.gridColumns, 5);
       expect(controller.customization.iconShape, LauncherIconShape.circle);
+      expect(controller.customization.folderSize, LauncherFolderSize.compact);
+      await tester.tap(find.text('Standard'));
+      await tester.pumpAndSettle();
       controller.toggleDockApp('com.spotify.music');
       expect(controller.activeDockPackages, contains('com.spotify.music'));
       Navigator.of(tester.element(find.text('Customize Launcher'))).pop();

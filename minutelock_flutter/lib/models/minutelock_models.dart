@@ -115,12 +115,23 @@ enum LauncherAccentTheme {
   final Color color;
 }
 
+enum LauncherFolderSize {
+  compact('Small', 112),
+  standard('Standard', 132),
+  expanded('Tall', 152);
+
+  const LauncherFolderSize(this.label, this.height);
+  final String label;
+  final double height;
+}
+
 /// Full user customization settings for Home, Clock, Icons, Dock, and Glass.
 class LauncherCustomization {
   const LauncherCustomization({
     this.gridColumns = 4,
     this.iconSize = LauncherIconSize.balanced,
     this.iconShape = LauncherIconShape.squircle,
+    this.folderSize = LauncherFolderSize.standard,
     this.showHomeLabels = true,
     this.use24HourClock = true,
     this.clockStyle = LauncherClockStyle.osAuto,
@@ -142,6 +153,7 @@ class LauncherCustomization {
   final int gridColumns;
   final LauncherIconSize iconSize;
   final LauncherIconShape iconShape;
+  final LauncherFolderSize folderSize;
   final bool showHomeLabels;
   final bool use24HourClock;
   final LauncherClockStyle clockStyle;
@@ -156,6 +168,7 @@ class LauncherCustomization {
     int? gridColumns,
     LauncherIconSize? iconSize,
     LauncherIconShape? iconShape,
+    LauncherFolderSize? folderSize,
     bool? showHomeLabels,
     bool? use24HourClock,
     LauncherClockStyle? clockStyle,
@@ -170,6 +183,7 @@ class LauncherCustomization {
       gridColumns: (gridColumns ?? this.gridColumns).clamp(3, 5),
       iconSize: iconSize ?? this.iconSize,
       iconShape: iconShape ?? this.iconShape,
+      folderSize: folderSize ?? this.folderSize,
       showHomeLabels: showHomeLabels ?? this.showHomeLabels,
       use24HourClock: use24HourClock ?? this.use24HourClock,
       clockStyle: clockStyle ?? this.clockStyle,
@@ -186,6 +200,7 @@ class LauncherCustomization {
         'gridColumns': gridColumns,
         'iconSize': iconSize.name,
         'iconShape': iconShape.name,
+        'folderSize': folderSize.name,
         'showHomeLabels': showHomeLabels,
         'use24HourClock': use24HourClock,
         'clockStyle': clockStyle.name,
@@ -201,6 +216,7 @@ class LauncherCustomization {
     final cols = json['gridColumns'];
     final iconSizeName = json['iconSize']?.toString();
     final iconShapeName = json['iconShape']?.toString();
+    final folderSizeName = json['folderSize']?.toString();
     final clockStyleName = json['clockStyle']?.toString();
     final accentName = json['accentTheme']?.toString();
     final glassRaw = json['glassIntensity'];
@@ -215,6 +231,10 @@ class LauncherCustomization {
       iconShape: LauncherIconShape.values.firstWhere(
         (v) => v.name == iconShapeName,
         orElse: () => LauncherIconShape.squircle,
+      ),
+      folderSize: LauncherFolderSize.values.firstWhere(
+        (v) => v.name == folderSizeName,
+        orElse: () => LauncherFolderSize.standard,
       ),
       showHomeLabels:
           json['showHomeLabels'] is bool ? json['showHomeLabels'] as bool : true,

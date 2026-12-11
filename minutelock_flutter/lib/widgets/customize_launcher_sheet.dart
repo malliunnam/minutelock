@@ -505,6 +505,29 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
         ),
         const SizedBox(height: 12),
         _SectionCard(
+          title: 'FOLDER & WIDGET SIZE',
+          accent: accent,
+          child: Row(
+            children: [
+              for (final fz in LauncherFolderSize.values)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                        right: fz == LauncherFolderSize.expanded ? 0 : 8),
+                    child: _SegmentTile(
+                      label: fz.label,
+                      selected: cfg.folderSize == fz,
+                      accent: accent,
+                      onTap: () => c.mutateCustomization(
+                          (cur) => cur.copyWith(folderSize: fz)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _SectionCard(
           title: 'ICON LABELS & ARRANGEMENT',
           accent: accent,
           child: Column(
