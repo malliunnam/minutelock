@@ -649,6 +649,7 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
         WallpaperStyle.nothingMatrix => const Color(0xFFEB0028),
         WallpaperStyle.emeraldDusk => const Color(0xFF10B981),
         WallpaperStyle.pureOled => const Color(0xFF1F2937),
+        WallpaperStyle.systemWallpaper => const Color(0xFF34D399),
       };
 }
 

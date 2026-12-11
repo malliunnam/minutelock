@@ -57,7 +57,8 @@ enum WallpaperStyle {
   midnightAurora('Midnight Aurora'),
   nothingMatrix('Studio Titanium'),
   emeraldDusk('Emerald Mist'),
-  pureOled('Pure OLED');
+  pureOled('Pure OLED'),
+  systemWallpaper('Phone Wallpaper');
 
   const WallpaperStyle(this.label);
   final String label;

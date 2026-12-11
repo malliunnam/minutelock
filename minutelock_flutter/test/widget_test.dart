@@ -235,8 +235,8 @@ void main() {
       // Top bar stays clean without Dynamic Island pill
       expect(find.text('MinuteLock • 4d'), findsNothing);
 
-      // Navigate to OxygenOS Shelf & Scout page via ← Shelf and return Home
-      await tester.tap(find.text('← Shelf'));
+      // Navigate to Focus Shelf page via Page Dot tooltip and return Home
+      await tester.tap(find.byTooltip('Focus Shelf'));
       await tester.pumpAndSettle();
       expect(find.text('Shelf & Scout'), findsOneWidget);
       expect(find.text('SHELF QUICK NOTE'), findsOneWidget);

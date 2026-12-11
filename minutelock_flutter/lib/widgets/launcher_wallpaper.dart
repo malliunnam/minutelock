@@ -52,6 +52,15 @@ class _WallpaperPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final baseRect = Offset.zero & size;
 
+    if (style == WallpaperStyle.systemWallpaper && !isLockAccent) {
+      // Reveal the device's live/home wallpaper behind a subtle legibility scrim.
+      canvas.drawRect(
+        baseRect,
+        Paint()..color = const Color(0xFF000000).withValues(alpha: 0.16),
+      );
+      return;
+    }
+
     if (style == WallpaperStyle.pureOled && !isLockAccent) {
       canvas.drawRect(baseRect, Paint()..color = const Color(0xFF000000));
       return;
@@ -102,7 +111,7 @@ class _WallpaperPainter extends CustomPainter {
           const Color(0xFF34D399),
           0.98,
         ),
-      WallpaperStyle.pureOled => (
+      WallpaperStyle.pureOled || WallpaperStyle.systemWallpaper => (
           const Color(0xFF050507),
           const Color(0xFF000000),
           const Color(0xFF000000),

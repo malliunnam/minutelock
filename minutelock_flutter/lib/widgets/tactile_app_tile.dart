@@ -70,15 +70,15 @@ class _TactileAppTileState extends State<TactileAppTile> {
                   ),
                 Flexible(
                   child: Text(
-                    widget.app.name.split(' ').first,
+                    widget.app.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: widget.isLocked
                           ? Colors.white.withValues(alpha: 0.45)
-                          : Colors.white.withValues(alpha: 0.92),
-                      fontSize: 12,
+                          : Colors.white.withValues(alpha: 0.94),
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                       shadows: const [
                         Shadow(

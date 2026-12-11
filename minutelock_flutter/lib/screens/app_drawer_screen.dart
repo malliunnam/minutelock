@@ -206,8 +206,6 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
     final controller = widget.controller;
     final allApps = _getSortedApps(controller.installedApps);
 
-    final pinnedStrip = controller.essentialApps.take(4).toList();
-
     final filtered = allApps.where((app) {
       if (_query.isNotEmpty &&
           !app.name.toLowerCase().contains(_query.toLowerCase())) {
@@ -385,50 +383,7 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
             ),
           ),
 
-          if (!showLibrary &&
-              _query.isEmpty &&
-              _filter == _DrawerFilter.all &&
-              pinnedStrip.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: LiquidGlassSurface(
-                borderRadius: 22,
-                enableBlur: false,
-                baseOpacity: 0.09,
-                highlightOpacity: 0.34,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    for (final app in pinnedStrip)
-                      SizedBox(
-                        width: 66,
-                        child: TactileAppTile(
-                          app: app,
-                          iconSize: 44,
-                          iconShape: controller.customization.iconShape,
-                          onTap: () => controller.launchFromLauncher(app),
-                          onLongPress: () => showDrawerAppMenu(
-                            context,
-                            controller: controller,
-                            app: app,
-                            isLocked: controller
-                                .getPackageLockReason(app.packageNameAndroid)
-                                .isLocked,
-                            isMonitored: controller
-                                .isPackageMonitored(app.packageNameAndroid),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
 
           Expanded(
             child: filtered.isEmpty

@@ -31,6 +31,22 @@ class LauncherScrollBehavior extends MaterialScrollBehavior {
       };
 }
 
+class _SnappyPageScrollPhysics extends PageScrollPhysics {
+  const _SnappyPageScrollPhysics({super.parent});
+
+  @override
+  _SnappyPageScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return _SnappyPageScrollPhysics(parent: buildParent(ancestor));
+  }
+
+  @override
+  SpringDescription get spring => const SpringDescription(
+        mass: 0.65,
+        stiffness: 420.0,
+        damping: 33.0,
+      );
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -327,12 +343,15 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                 },
                                 child: PageView(
                                   scrollDirection: Axis.vertical,
-                                  physics: const ClampingScrollPhysics(),
+                                  physics: const _SnappyPageScrollPhysics(
+                                    parent: ClampingScrollPhysics(),
+                                  ),
                                   controller: _pageController,
                                   onPageChanged: (index) =>
                                       setState(() => _pageIndex = index),
                                   children: [
                                     PageView(
+                                      physics: const _SnappyPageScrollPhysics(),
                                       controller: _horizontalController,
                                       onPageChanged: (idx) => setState(
                                           () => _horizontalPageIndex = idx),

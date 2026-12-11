@@ -262,7 +262,9 @@ class MinuteLockController extends ChangeNotifier {
       for (final app in desired) app.packageNameAndroid: app,
     };
     // Fill up to grid capacity with real installed apps on device if fewer than 6 pinned.
-    final maxHomeCount = (_customization.gridColumns * 2).clamp(6, 10);
+    final maxHomeCount = _customization.showWidgetsRow
+        ? (_customization.gridColumns * 3).clamp(9, 15)
+        : (_customization.gridColumns * 4).clamp(12, 20);
     if (restrictToInstalled && byPkg.length < maxHomeCount) {
       for (final app in _installedApps) {
         if (byPkg.length >= maxHomeCount) break;

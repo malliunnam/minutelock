@@ -276,8 +276,9 @@ class LauncherHomeScreen extends StatelessWidget {
                         ),
                         child: MiniBudgetGauge(
                           percentRemaining: summary.percentRemaining,
-                          centerText: BudgetEngine.formatMinutesSeconds(
-                              summary.totalRemainingSeconds),
+                          centerText: summary.totalRemainingSeconds >= 60
+                              ? '${(summary.totalRemainingSeconds / 60).ceil()}m'
+                              : '${summary.totalRemainingSeconds}s',
                           subText: '${summary.percentRemaining}%',
                           accentColor: gaugeColor,
                           size: 62,
@@ -286,7 +287,7 @@ class LauncherHomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        isQuickFocusActive ? 'Locked' : 'Tap: Focus',
+                        isQuickFocusActive ? 'Locked' : 'Focus',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.68),
                           fontSize: 9.5,
@@ -311,26 +312,37 @@ class LauncherHomeScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
             ],
 
-            // Tactile Customizable Home Screen Icon Grid
+            // Tactile Customizable Home Screen Icon Grid (auto-fits phone screen height)
             Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: cfg.gridColumns,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: cfg.gridColumns >= 5 ? 8 : 12,
-                    childAspectRatio: cfg.gridColumns >= 5
-                        ? 0.78
-                        : cfg.showHomeLabels
-                            ? 0.90
-                            : 1.05,
-                  ),
-                  itemCount: homeApps.length,
-                  itemBuilder: (context, index) {
-                    final app = homeApps[index];
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final rowHeight =
+                      (cfg.showHomeLabels ? cfg.iconSize.px + 34 : cfg.iconSize.px + 18)
+                          .clamp(56.0, 120.0);
+                  final fittingRows =
+                      (constraints.maxHeight / rowHeight).floor().clamp(2, 4);
+                  final visibleApps = homeApps
+                      .take(cfg.gridColumns * fittingRows)
+                      .toList();
+
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cfg.gridColumns,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: cfg.gridColumns >= 5 ? 8 : 12,
+                        childAspectRatio: cfg.gridColumns >= 5
+                            ? 0.78
+                            : cfg.showHomeLabels
+                                ? 0.90
+                                : 1.05,
+                      ),
+                      itemCount: visibleApps.length,
+                      itemBuilder: (context, index) {
+                        final app = visibleApps[index];
                     final reason =
                         controller.getPackageLockReason(app.packageNameAndroid);
                     final isLocked = reason.isLocked;
@@ -446,77 +458,99 @@ class LauncherHomeScreen extends StatelessWidget {
                     );
                   },
                 ),
+                  );
+                },
               ),
             ),
 
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
 
-            // Unified Clean Navigation Row (← Shelf • All Apps • Library →)
+            // Clean Flagship Page Indicator Dots + Search Pill
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 GestureDetector(
                   onTap: () => onJumpHorizontalPage?.call(0),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    child: Text(
-                      '← Shelf',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.78),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                  child: Tooltip(
+                    message: 'Focus Shelf',
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      margin: const EdgeInsets.symmetric(horizontal: 5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.42),
                       ),
                     ),
                   ),
                 ),
-                GestureDetector(
-                  onTap: onOpenDrawer,
-                  child: LiquidGlassSurface(
-                    borderRadius: 999,
-                    enableBlur: false,
-                    baseOpacity: 0.11,
-                    highlightOpacity: 0.42,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.search_rounded,
-                          size: 13,
-                          color: Colors.white.withValues(alpha: 0.90),
-                        ),
-                        const SizedBox(width: 5),
-                        const Text(
-                          'All Apps',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ],
-                    ),
+                Container(
+                  width: 18,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    color: Colors.white.withValues(alpha: 0.92),
                   ),
                 ),
                 GestureDetector(
                   onTap: () => onJumpHorizontalPage?.call(2),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    child: Text(
-                      'Library →',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.78),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                  child: Tooltip(
+                    message: 'App Library',
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      margin: const EdgeInsets.symmetric(horizontal: 5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.42),
                       ),
                     ),
                   ),
                 ),
               ],
+            ),
+
+            const SizedBox(height: 8),
+
+            Center(
+              child: GestureDetector(
+                onTap: onOpenDrawer,
+                child: LiquidGlassSurface(
+                  borderRadius: 999,
+                  enableBlur: false,
+                  baseOpacity: (0.11 * cfg.glassIntensity).clamp(0.06, 0.24),
+                  highlightOpacity: 0.38,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.search_rounded,
+                        size: 14,
+                        color: Colors.white.withValues(alpha: 0.88),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'All Apps',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.keyboard_arrow_up_rounded,
+                        size: 15,
+                        color: Colors.white.withValues(alpha: 0.65),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
 
             const SizedBox(height: 10),
