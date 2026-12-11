@@ -14,6 +14,7 @@ class DynamicFluidIsland extends StatelessWidget {
     required this.onStartZen,
     required this.onOpenSettings,
     this.onOpenControlCenter,
+    this.onDropPackage,
   });
 
   final MinuteLockController controller;
@@ -21,15 +22,72 @@ class DynamicFluidIsland extends StatelessWidget {
   final VoidCallback onStartZen;
   final VoidCallback onOpenSettings;
   final VoidCallback? onOpenControlCenter;
+  final ValueChanged<String>? onDropPackage;
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb && controller.permissions.isNativeBridgeAvailable) {
-      return const SizedBox(height: 4);
-    }
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (details) => onDropPackage != null,
+      onAcceptWithDetails: (details) => onDropPackage?.call(details.data),
+      builder: (context, candidateData, rejectedData) {
+        final hoveredPkg =
+            candidateData.isNotEmpty ? candidateData.first : null;
+        if (hoveredPkg != null) {
+          final appName = controller.installedApps
+                  .where((a) => a.packageNameAndroid == hoveredPkg)
+                  .map((a) => a.name)
+                  .firstOrNull ??
+              'App';
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0A0F1E),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: AppColors.emerald.withValues(alpha: 0.75),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.emerald.withValues(alpha: 0.35),
+                  blurRadius: 16,
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.shield_rounded,
+                  size: 15,
+                  color: AppColors.emerald,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Drop $appName to Guard / Lock',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
 
-    final isLocked = controller.isAnyLockActive;
-    return Row(
+        if (!kIsWeb && controller.permissions.isNativeBridgeAvailable) {
+          return const SizedBox(height: 4);
+        }
+
+        final isLocked = controller.isAnyLockActive;
+        return Row(
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -95,6 +153,8 @@ class DynamicFluidIsland extends StatelessWidget {
           ),
         ),
       ],
+    );
+      },
     );
   }
 }

@@ -528,6 +528,31 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
         ),
         const SizedBox(height: 12),
         _SectionCard(
+          title: 'GLASS TEXTURE (ORIGINOS 7)',
+          accent: accent,
+          child: Row(
+            children: [
+              for (final gt in LauncherGlassTexture.values)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                        right: gt == LauncherGlassTexture.soft ? 0 : 8),
+                    child: _SegmentTile(
+                      label: gt.label,
+                      selected: cfg.glassTexture == gt,
+                      accent: accent,
+                      onTap: () => c.mutateCustomization((cur) => cur.copyWith(
+                            glassTexture: gt,
+                            glassIntensity: gt.intensity,
+                          )),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _SectionCard(
           title: 'ICON LABELS & ARRANGEMENT',
           accent: accent,
           child: Column(

@@ -125,6 +125,16 @@ enum LauncherFolderSize {
   final double height;
 }
 
+enum LauncherGlassTexture {
+  real('Real', 1.35),
+  natural('Natural', 1.0),
+  soft('Soft', 0.68);
+
+  const LauncherGlassTexture(this.label, this.intensity);
+  final String label;
+  final double intensity;
+}
+
 /// Full user customization settings for Home, Clock, Icons, Dock, and Glass.
 class LauncherCustomization {
   const LauncherCustomization({
@@ -132,6 +142,7 @@ class LauncherCustomization {
     this.iconSize = LauncherIconSize.balanced,
     this.iconShape = LauncherIconShape.squircle,
     this.folderSize = LauncherFolderSize.standard,
+    this.glassTexture = LauncherGlassTexture.natural,
     this.showHomeLabels = true,
     this.use24HourClock = true,
     this.clockStyle = LauncherClockStyle.osAuto,
@@ -154,6 +165,7 @@ class LauncherCustomization {
   final LauncherIconSize iconSize;
   final LauncherIconShape iconShape;
   final LauncherFolderSize folderSize;
+  final LauncherGlassTexture glassTexture;
   final bool showHomeLabels;
   final bool use24HourClock;
   final LauncherClockStyle clockStyle;
@@ -169,6 +181,7 @@ class LauncherCustomization {
     LauncherIconSize? iconSize,
     LauncherIconShape? iconShape,
     LauncherFolderSize? folderSize,
+    LauncherGlassTexture? glassTexture,
     bool? showHomeLabels,
     bool? use24HourClock,
     LauncherClockStyle? clockStyle,
@@ -184,6 +197,7 @@ class LauncherCustomization {
       iconSize: iconSize ?? this.iconSize,
       iconShape: iconShape ?? this.iconShape,
       folderSize: folderSize ?? this.folderSize,
+      glassTexture: glassTexture ?? this.glassTexture,
       showHomeLabels: showHomeLabels ?? this.showHomeLabels,
       use24HourClock: use24HourClock ?? this.use24HourClock,
       clockStyle: clockStyle ?? this.clockStyle,
@@ -201,6 +215,7 @@ class LauncherCustomization {
         'iconSize': iconSize.name,
         'iconShape': iconShape.name,
         'folderSize': folderSize.name,
+        'glassTexture': glassTexture.name,
         'showHomeLabels': showHomeLabels,
         'use24HourClock': use24HourClock,
         'clockStyle': clockStyle.name,
@@ -217,6 +232,7 @@ class LauncherCustomization {
     final iconSizeName = json['iconSize']?.toString();
     final iconShapeName = json['iconShape']?.toString();
     final folderSizeName = json['folderSize']?.toString();
+    final glassTextureName = json['glassTexture']?.toString();
     final clockStyleName = json['clockStyle']?.toString();
     final accentName = json['accentTheme']?.toString();
     final glassRaw = json['glassIntensity'];
@@ -235,6 +251,10 @@ class LauncherCustomization {
       folderSize: LauncherFolderSize.values.firstWhere(
         (v) => v.name == folderSizeName,
         orElse: () => LauncherFolderSize.standard,
+      ),
+      glassTexture: LauncherGlassTexture.values.firstWhere(
+        (v) => v.name == glassTextureName,
+        orElse: () => LauncherGlassTexture.natural,
       ),
       showHomeLabels:
           json['showHomeLabels'] is bool ? json['showHomeLabels'] as bool : true,

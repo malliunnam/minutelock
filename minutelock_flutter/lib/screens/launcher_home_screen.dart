@@ -98,6 +98,21 @@ class LauncherHomeScreen extends StatelessWidget {
                   : controller.startZenMode(25),
               onOpenSettings: onOpenSettings,
               onOpenControlCenter: onOpenControlCenter,
+              onDropPackage: (pkg) {
+                final app = controller.installedApps
+                    .where((a) => a.packageNameAndroid == pkg)
+                    .firstOrNull;
+                if (app == null) return;
+                final isMonitored = controller.isPackageMonitored(pkg);
+                final isLocked =
+                    controller.getPackageLockReason(pkg).isLocked;
+                _showAppOptionsSheet(
+                  context,
+                  installed: app,
+                  isMonitored: isMonitored,
+                  isLocked: isLocked,
+                );
+              },
             ),
 
             if (controller.permissions.isNativeBridgeAvailable &&

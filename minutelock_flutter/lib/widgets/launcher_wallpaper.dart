@@ -12,14 +12,24 @@ class LauncherWallpaper extends StatelessWidget {
     required this.child,
     this.style = WallpaperStyle.iosLiquidGlass,
     this.isLockAccent = false,
+    this.pageOffset = 0.0,
   });
 
   final Widget child;
   final WallpaperStyle style;
   final bool isLockAccent;
+  final double pageOffset;
 
   @override
   Widget build(BuildContext context) {
+    final hour = DateTime.now().hour;
+    final timePhase = switch (hour) {
+      >= 6 && < 12 => 0.12,
+      >= 12 && < 18 => 0.18,
+      >= 18 && < 21 => 0.08,
+      _ => -0.08,
+    };
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -30,6 +40,8 @@ class LauncherWallpaper extends StatelessWidget {
             painter: _WallpaperPainter(
               style: style,
               isLockAccent: isLockAccent,
+              pageOffset: pageOffset,
+              timePhase: timePhase,
             ),
           ),
         ),
@@ -43,10 +55,14 @@ class _WallpaperPainter extends CustomPainter {
   const _WallpaperPainter({
     required this.style,
     required this.isLockAccent,
+    required this.pageOffset,
+    required this.timePhase,
   });
 
   final WallpaperStyle style;
   final bool isLockAccent;
+  final double pageOffset;
+  final double timePhase;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -188,8 +204,8 @@ class _WallpaperPainter extends CustomPainter {
       final path = Path()
         ..moveTo(-size.width * 0.15, size.height * 0.56)
         ..quadraticBezierTo(
-          size.width * 0.42,
-          size.height * 0.22,
+          size.width * (0.42 + pageOffset * 0.14),
+          size.height * (0.22 - timePhase * 0.15),
           size.width * 1.15,
           size.height * 0.46,
         )
@@ -220,8 +236,8 @@ class _WallpaperPainter extends CustomPainter {
       final horizonArc = Path()
         ..moveTo(-size.width * 0.1, size.height * 0.28)
         ..quadraticBezierTo(
-          size.width * 0.5,
-          size.height * 0.12,
+          size.width * (0.5 + pageOffset * 0.18),
+          size.height * (0.12 - timePhase * 0.12),
           size.width * 1.1,
           size.height * 0.34,
         );
@@ -244,5 +260,8 @@ class _WallpaperPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WallpaperPainter oldDelegate) =>
-      oldDelegate.style != style || oldDelegate.isLockAccent != isLockAccent;
+      oldDelegate.style != style ||
+      oldDelegate.isLockAccent != isLockAccent ||
+      oldDelegate.pageOffset != pageOffset ||
+      oldDelegate.timePhase != timePhase;
 }
