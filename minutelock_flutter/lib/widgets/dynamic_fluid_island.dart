@@ -26,7 +26,10 @@ class DynamicFluidIsland extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DragTarget<String>(
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      child: DragTarget<String>(
       onWillAcceptWithDetails: (details) => onDropPackage != null,
       onAcceptWithDetails: (details) => onDropPackage?.call(details.data),
       builder: (context, candidateData, rejectedData) {
@@ -155,6 +158,7 @@ class DynamicFluidIsland extends StatelessWidget {
       ],
     );
       },
+      ),
     );
   }
 }

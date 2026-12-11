@@ -459,24 +459,60 @@ class LauncherHomeScreen extends StatelessWidget {
                                                             FontWeight.w700,
                                                       ),
                                                     ),
-                                                    const SizedBox(height: 2),
-                                                    Text(
-                                                      isLocked
-                                                          ? 'Locked'
-                                                          : isMonitored
-                                                              ? 'Guarded'
-                                                              : 'Klotski 2x2',
-                                                      style: TextStyle(
-                                                        color: isLocked
-                                                            ? AppColors.crimson
-                                                            : Colors.white
-                                                                .withValues(
-                                                                    alpha:
-                                                                        0.65),
-                                                        fontSize: 10.5,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                      ),
+                                                    const SizedBox(height: 3),
+                                                    Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Container(
+                                                          width: 6,
+                                                          height: 6,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            shape:
+                                                                BoxShape.circle,
+                                                            color: isLocked
+                                                                ? AppColors
+                                                                    .crimson
+                                                                : isMonitored
+                                                                    ? AppColors
+                                                                        .emerald
+                                                                    : Colors
+                                                                        .white
+                                                                        .withValues(
+                                                                            alpha:
+                                                                                0.45),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 5),
+                                                        Text(
+                                                          isLocked
+                                                              ? 'Locked'
+                                                              : isMonitored
+                                                                  ? 'Guarded'
+                                                                  : 'Ready',
+                                                          style: TextStyle(
+                                                            color: isLocked
+                                                                ? AppColors
+                                                                    .crimson
+                                                                : isMonitored
+                                                                    ? AppColors
+                                                                        .emerald
+                                                                    : Colors
+                                                                        .white
+                                                                        .withValues(
+                                                                            alpha:
+                                                                                0.68),
+                                                            fontSize: 10.5,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                          ),
+                                                        ),
+                                                      ],
                                                     ),
                                                   ],
                                                 )
