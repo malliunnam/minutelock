@@ -74,7 +74,7 @@ void showZenSpaceStudioSheet(
                               color: activeTheme.$2, size: 22),
                           const SizedBox(width: 8),
                           const Text(
-                            'OxygenOS Zen Space',
+                            'Zen Focus Space',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 20,

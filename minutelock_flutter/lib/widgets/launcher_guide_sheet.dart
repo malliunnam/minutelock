@@ -103,7 +103,7 @@ void showLauncherGuideSheet(
                       accentColor: const Color(0xFF38BDF8),
                       title: '1. Three Swipeable Home Pages',
                       description:
-                          'Swipe Right for OxygenOS Shelf (Scout search, time saved & notes). Swipe Left for iOS App Library folders.',
+                          'Swipe Right for Focus Shelf (quick search, time saved & notes). Swipe Left for App Library folders.',
                       actionLabel: 'Open Shelf',
                       onAction: () {
                         Navigator.of(sheetCtx).pop();
@@ -132,9 +132,9 @@ void showLauncherGuideSheet(
                     _GuideCard(
                       icon: Icons.tune_rounded,
                       accentColor: const Color(0xFFA78BFA),
-                      title: '3. iOS Control Center & OS Styles',
+                      title: '3. Control Center & Visual Themes',
                       description:
-                          'Tap "Control" (or top-right status icons) to toggle Ambient Soundscape, Focus Lock, or switch between iOS, OxygenOS, ColorOS, and OriginOS styles.',
+                          'Tap "Control" (or top-right status icons) to toggle Ambient Soundscape, Focus Lock, or switch between curated visual styles.',
                       actionLabel: 'Control Center',
                       onAction: () {
                         Navigator.of(sheetCtx).pop();
@@ -145,7 +145,7 @@ void showLauncherGuideSheet(
                     _GuideCard(
                       icon: Icons.spa_outlined,
                       accentColor: AppColors.emerald,
-                      title: '4. OxygenOS Zen Space & Deep Lock',
+                      title: '4. Zen Focus Space & Deep Lock',
                       description:
                           'Tap the Focus Ring (right of the clock) to hard-lock distracting apps, or open Zen Studio for distraction-free focus timers.',
                       actionLabel: 'Zen Studio',

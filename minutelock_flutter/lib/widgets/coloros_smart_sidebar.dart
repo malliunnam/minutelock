@@ -48,7 +48,7 @@ class _ColorOsSmartSidebarState extends State<ColorOsSmartSidebar> {
                 }
               },
               child: Tooltip(
-                message: 'ColorOS Smart Sidebar',
+                message: 'Quick Focus Sidebar',
                 child: Container(
                   width: 20,
                   height: 68,

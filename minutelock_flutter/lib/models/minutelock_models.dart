@@ -48,7 +48,7 @@ enum AppLibraryCategory {
 }
 
 enum WallpaperStyle {
-  iosLiquidGlass('iOS Liquid Glass'),
+  iosLiquidGlass('Crystal Liquid Glass'),
   midnightAurora('Midnight Aurora'),
   nothingMatrix('Studio Titanium'),
   emeraldDusk('Emerald Mist'),
@@ -59,11 +59,11 @@ enum WallpaperStyle {
 }
 
 enum OsLauncherPreset {
-  hybrid('Hybrid Flagship'),
-  iosGlass('iOS 26 Glass'),
-  oxygenOs('OxygenOS 15'),
-  colorOs('ColorOS 15'),
-  originOs('OriginOS 5');
+  hybrid('Signature Flagship'),
+  iosGlass('Frosted Glass'),
+  oxygenOs('Velocity Crimson'),
+  colorOs('Luminous Aura'),
+  originOs('Atomic Studio');
 
   const OsLauncherPreset(this.label);
   final String label;
@@ -89,8 +89,8 @@ enum LauncherIconSize {
 }
 
 enum LauncherClockStyle {
-  osAuto('OS Auto'),
-  redAccent('OnePlus Red-1'),
+  osAuto('Theme Auto'),
+  redAccent('Crimson Digit'),
   editorial('Editorial Light'),
   boldSans('Bold Compact');
 

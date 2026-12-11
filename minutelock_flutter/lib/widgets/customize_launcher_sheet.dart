@@ -274,7 +274,7 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
         ),
         const SizedBox(height: 12),
         _SectionCard(
-          title: 'LAUNCHER OS STYLE',
+          title: 'LAUNCHER VISUAL STYLE',
           accent: accent,
           child: Wrap(
             spacing: 8,
@@ -395,8 +395,8 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
               const SizedBox(height: 8),
               _ToggleRow(
                 icon: Icons.widgets_outlined,
-                title: 'Vault & Atomic Widgets',
-                subtitle: 'ColorOS 2x2 Vault folder & OriginOS habit cards',
+                title: 'Vault & Focus Widgets',
+                subtitle: 'Smart 2x2 Vault folder & Focus habit cards',
                 value: cfg.showWidgetsRow,
                 accent: accent,
                 onChanged: (v) => c.mutateCustomization(

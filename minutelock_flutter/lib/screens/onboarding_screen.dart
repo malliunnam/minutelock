@@ -248,9 +248,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: AppSpacing.xl),
           const _FeaturePoint(
             icon: Icons.home_outlined,
-            title: '3-Screen Hybrid Launcher',
+            title: '3-Screen Focus Workspace',
             subtitle:
-                'Swipe Right for OxygenOS Shelf, Left for iOS App Library, Up for A–Z Drawer.',
+                'Swipe Right for Focus Shelf, Left for App Library, Up for A–Z Drawer.',
           ),
           const SizedBox(height: AppSpacing.md),
           const _FeaturePoint(

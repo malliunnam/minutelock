@@ -246,8 +246,8 @@ void main() {
 
       await tester.tap(find.text('Control'));
       await tester.pumpAndSettle();
-      expect(find.text('Launcher OS Style'), findsOneWidget);
-      Navigator.of(tester.element(find.text('Launcher OS Style'))).pop();
+      expect(find.text('Launcher Visual Style'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Launcher Visual Style'))).pop();
       await tester.pumpAndSettle();
 
       // Verify Full Customize Studio opens & updates Grid, Icon Shape, Dock

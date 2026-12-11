@@ -351,7 +351,7 @@ class _IosControlCenterOverlayState extends State<_IosControlCenterOverlay> {
                                     children: [
                                       const Expanded(
                                         child: Text(
-                                          'Launcher OS Style',
+                                          'Launcher Visual Style',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
