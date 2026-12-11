@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../state/minutelock_controller.dart';
 
-/// Clean OS Top Status Bar (left clock + right signal/wifi/battery cluster).
+/// Top status bar for desktop/web preview; transparent breather on real Android
+/// (so it never duplicates the phone's real OS status bar).
 class DynamicFluidIsland extends StatelessWidget {
   const DynamicFluidIsland({
     super.key,
@@ -21,6 +23,10 @@ class DynamicFluidIsland extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!kIsWeb && controller.permissions.isNativeBridgeAvailable) {
+      return const SizedBox(height: 4);
+    }
+
     final now = controller.now;
     final statusTime =
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';

@@ -69,19 +69,7 @@ class LauncherHomeScreen extends StatelessWidget {
         ? AppColors.crimson
         : accent;
 
-    final dockPackages = controller.activeDockPackages;
-
-    final dockApps = [
-      for (final pkg in dockPackages)
-        controller.installedApps
-                .where((a) => a.packageNameAndroid == pkg)
-                .firstOrNull ??
-            InstalledApp(
-              name: pkg.split('.').last,
-              packageNameAndroid: pkg,
-              isSystemEssential: true,
-            ),
-    ];
+    final dockApps = controller.resolvedDockApps;
 
     final homeApps = controller.homeGridApps;
     final isEditMode = controller.isEditHomeMode;
@@ -535,10 +523,11 @@ class LauncherHomeScreen extends StatelessWidget {
 
             // Signature Deep-Blur Floating iOS Liquid Glass Dock (Customizable Apps)
             if (cfg.showDockBar)
-              LiquidGlassSurface(
-                borderRadius: 30,
-                blurSigma: 30,
-                baseOpacity: (0.12 * cfg.glassIntensity).clamp(0.06, 0.24),
+              RepaintBoundary(
+                child: LiquidGlassSurface(
+                  borderRadius: 30,
+                  enableBlur: false,
+                  baseOpacity: (0.12 * cfg.glassIntensity).clamp(0.06, 0.24),
                 highlightOpacity: 0.48,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -568,6 +557,7 @@ class LauncherHomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
 
             const SizedBox(height: 8),
 
@@ -718,19 +708,18 @@ class LauncherHomeScreen extends StatelessWidget {
                   );
                 },
               ),
-            if (!isMonitored)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  isEssential ? Icons.push_pin : Icons.push_pin_outlined,
-                  color: AppColors.textSecondary,
-                ),
-                title: Text(isEssential ? 'Unpin from Home' : 'Pin to Home'),
-                onTap: () {
-                  Navigator.of(sheetCtx).pop();
-                  controller.toggleEssentialPin(installed.packageNameAndroid);
-                },
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                isEssential ? Icons.push_pin : Icons.push_pin_outlined,
+                color: AppColors.textSecondary,
               ),
+              title: Text(isEssential ? 'Unpin from Home' : 'Pin to Home'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                controller.toggleEssentialPin(installed.packageNameAndroid);
+              },
+            ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(
@@ -773,6 +762,29 @@ class LauncherHomeScreen extends StatelessWidget {
                 onOpenWallpaperPicker();
               },
             ),
+            if (controller.permissions.isNativeBridgeAvailable) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.info_outline_rounded,
+                    color: AppColors.textSecondary),
+                title: const Text('App Info'),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  controller.openAppInfo(installed.packageNameAndroid);
+                },
+              ),
+              if (!isAlwaysAllowed)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.delete_outline_rounded,
+                      color: AppColors.crimson),
+                  title: const Text('Uninstall App'),
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    controller.uninstallApp(installed.packageNameAndroid);
+                  },
+                ),
+            ],
           ],
         );
       },

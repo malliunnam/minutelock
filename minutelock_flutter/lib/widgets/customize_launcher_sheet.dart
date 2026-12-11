@@ -69,7 +69,7 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(30)),
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -223,17 +223,19 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
                       const SizedBox(height: 10),
 
                       Expanded(
-                        child: ListView(
-                          controller: scrollController,
-                          padding: const EdgeInsets.fromLTRB(18, 6, 18, 32),
-                          children: [
-                            if (_tab == 0) _buildLookTab(c, cfg, accent),
-                            if (_tab == 1) _buildClockTab(c, cfg, accent),
-                            if (_tab == 2) _buildIconsTab(c, cfg, accent),
-                            if (_tab == 3)
-                              _buildDockTab(context, c, cfg, accent),
-                          ],
-                        ),
+                        child: _tab == 3
+                            ? _buildDockTabList(
+                                scrollController, c, cfg, accent)
+                            : ListView(
+                                controller: scrollController,
+                                padding:
+                                    const EdgeInsets.fromLTRB(18, 6, 18, 32),
+                                children: [
+                                  if (_tab == 0) _buildLookTab(c, cfg, accent),
+                                  if (_tab == 1) _buildClockTab(c, cfg, accent),
+                                  if (_tab == 2) _buildIconsTab(c, cfg, accent),
+                                ],
+                              ),
                       ),
                     ],
                   ),
@@ -540,8 +542,8 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
     );
   }
 
-  Widget _buildDockTab(
-    BuildContext context,
+  Widget _buildDockTabList(
+    ScrollController scrollController,
     MinuteLockController c,
     LauncherCustomization cfg,
     Color accent,
@@ -550,16 +552,18 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final dockSet = cfg.dockPackages.toSet();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionCard(
-          title: 'CUSTOMIZE DOCK APPS (${dockSet.length}/5 PINNED)',
-          accent: accent,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
+    return ListView.builder(
+      controller: scrollController,
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 32),
+      itemCount: sortedApps.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _SectionCard(
+              title: 'CUSTOMIZE DOCK APPS (${dockSet.length}/5 PINNED)',
+              accent: accent,
+              child: Text(
                 'Tap any app below to pin or remove it from your bottom frosted dock (minimum 2, max 5 apps).',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.68),
@@ -567,84 +571,75 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
                   height: 1.35,
                 ),
               ),
-              const SizedBox(height: 12),
-              for (final app in sortedApps) ...[
-                Builder(
-                  builder: (context) {
-                    final inDock = dockSet.contains(app.packageNameAndroid);
-                    return GestureDetector(
-                      onTap: () => c.toggleDockApp(app.packageNameAndroid),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: inDock
-                              ? accent.withValues(alpha: 0.14)
-                              : Colors.white.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: inDock
-                                ? accent.withValues(alpha: 0.55)
-                                : Colors.white.withValues(alpha: 0.10),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            AppBadge(
-                              appName: app.name,
-                              packageName: app.packageNameAndroid,
-                              iconBytes: app.iconBytes,
-                              size: 36,
-                              iconShape: cfg.iconShape,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    app.name,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    inDock
-                                        ? 'Pinned to Bottom Dock'
-                                        : 'Tap to add to Dock',
-                                    style: TextStyle(
-                                      color: inDock
-                                          ? accent
-                                          : AppColors.textMuted,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Icon(
-                              inDock
-                                  ? Icons.check_circle_rounded
-                                  : Icons.add_circle_outline_rounded,
-                              size: 20,
-                              color: inDock ? accent : AppColors.textSecondary,
-                            ),
-                          ],
+            ),
+          );
+        }
+        final app = sortedApps[index - 1];
+        final inDock = dockSet.contains(app.packageNameAndroid);
+        return GestureDetector(
+          onTap: () => c.toggleDockApp(app.packageNameAndroid),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: inDock
+                  ? accent.withValues(alpha: 0.14)
+                  : Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: inDock
+                    ? accent.withValues(alpha: 0.55)
+                    : Colors.white.withValues(alpha: 0.10),
+              ),
+            ),
+            child: Row(
+              children: [
+                AppBadge(
+                  appName: app.name,
+                  packageName: app.packageNameAndroid,
+                  iconBytes: app.iconBytes,
+                  size: 36,
+                  iconShape: cfg.iconShape,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        app.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    );
-                  },
+                      Text(
+                        inDock
+                            ? 'Pinned to Bottom Dock'
+                            : 'Tap to add to Dock',
+                        style: TextStyle(
+                          color: inDock ? accent : AppColors.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  inDock
+                      ? Icons.check_circle_rounded
+                      : Icons.add_circle_outline_rounded,
+                  size: 20,
+                  color: inDock ? accent : AppColors.textSecondary,
                 ),
               ],
-            ],
+            ),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 

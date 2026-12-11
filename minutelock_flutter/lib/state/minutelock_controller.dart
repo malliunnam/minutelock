@@ -35,6 +35,7 @@ class MinuteLockController extends ChangeNotifier {
 
   List<MonitoredApp> _apps = DefaultState.apps();
   List<InstalledApp> _installedApps = DefaultState.installedApps();
+  Map<String, String> _systemRolePackages = {};
   final Set<String> _pinnedEssentialPackages =
       Set<String>.from(DefaultState.defaultPinnedEssentialPackages);
   final List<String> _homeGridOrder = [];
@@ -229,45 +230,163 @@ class MinuteLockController extends ChangeNotifier {
 
   List<InstalledApp> get homeGridApps {
     final activeDock = _customization.dockPackages;
+    final installedByPkg = <String, InstalledApp>{
+      for (final i in _installedApps) i.packageNameAndroid: i,
+    };
+    final restrictToInstalled = _permissions.isNativeBridgeAvailable;
+
+    InstalledApp? resolvePkg(String pkg, {String? fallbackName}) {
+      final found = installedByPkg[pkg];
+      if (found != null) return found;
+      if (restrictToInstalled || fallbackName == null) return null;
+      return InstalledApp(name: fallbackName, packageNameAndroid: pkg);
+    }
+
     final desired = <InstalledApp>[
       for (final m in _apps.where((a) => a.isSelected))
         if (!activeDock.contains(m.packageNameAndroid))
-          _installedApps
-                  .where((i) => i.packageNameAndroid == m.packageNameAndroid)
-                  .firstOrNull ??
-              InstalledApp(
-                name: m.name,
-                packageNameAndroid: m.packageNameAndroid,
-              ),
-      for (final essential in essentialApps)
-        if (!activeDock.contains(essential.packageNameAndroid)) essential,
-      for (final pkg in const [
-        'com.whatsapp',
-        'com.spotify.music',
-        'com.google.android.keep',
-        'com.google.android.deskclock',
-      ])
-        if (!_apps
-                .any((a) => a.isSelected && a.packageNameAndroid == pkg) &&
-            !essentialApps.any((e) => e.packageNameAndroid == pkg) &&
-            !activeDock.contains(pkg))
-          ..._installedApps.where((i) => i.packageNameAndroid == pkg),
+          ?resolvePkg(m.packageNameAndroid, fallbackName: m.name),
+      for (final pkg in _pinnedEssentialPackages)
+        if (!activeDock.contains(pkg)) ?resolvePkg(pkg),
+      if (!restrictToInstalled)
+        for (final pkg in const [
+          'com.whatsapp',
+          'com.spotify.music',
+          'com.google.android.keep',
+          'com.google.android.deskclock',
+        ])
+          if (!activeDock.contains(pkg)) ?resolvePkg(pkg),
     ];
 
     final byPkg = <String, InstalledApp>{
       for (final app in desired) app.packageNameAndroid: app,
     };
+    // Fill up to grid capacity with real installed apps on device if fewer than 6 pinned.
+    final maxHomeCount = (_customization.gridColumns * 2).clamp(6, 10);
+    if (restrictToInstalled && byPkg.length < maxHomeCount) {
+      for (final app in _installedApps) {
+        if (byPkg.length >= maxHomeCount) break;
+        if (activeDock.contains(app.packageNameAndroid)) continue;
+        byPkg.putIfAbsent(app.packageNameAndroid, () => app);
+      }
+    }
+
     _homeGridOrder.removeWhere((pkg) => !byPkg.containsKey(pkg));
-    for (final app in desired) {
+    for (final app in byPkg.values) {
       if (!_homeGridOrder.contains(app.packageNameAndroid)) {
         _homeGridOrder.add(app.packageNameAndroid);
       }
     }
-    final maxHomeCount = (_customization.gridColumns * 2).clamp(6, 10);
     return [
       for (final pkg in _homeGridOrder.take(maxHomeCount))
         if (byPkg[pkg] != null) byPkg[pkg]!,
     ];
+  }
+
+  /// Resolves a role ('phone', 'messages', 'browser', 'camera', 'clock', 'gallery', 'settings')
+  /// to an actually installed app on the current device.
+  InstalledApp? resolveInstalledByRole(String role) {
+    final mappedPkg = _systemRolePackages[role];
+    if (mappedPkg != null) {
+      final hit = _installedApps
+          .where((a) => a.packageNameAndroid == mappedPkg)
+          .firstOrNull;
+      if (hit != null) return hit;
+    }
+
+    final List<String> keywords = switch (role) {
+      'phone' => const ['dialer', 'phone', 'incallui', 'contacts'],
+      'messages' => const ['messaging', 'messages', 'mms'],
+      'camera' => const ['camera', 'alphacamera'],
+      'browser' => const ['chrome', 'browser'],
+      'clock' => const ['deskclock', 'clock'],
+      'gallery' => const ['gallery', 'photos'],
+      'settings' => const ['settings'],
+      'notes' => const ['keep', 'notes'],
+      'pay' => const ['paisa', 'wallet', 'pay'],
+      _ => [role],
+    };
+
+    for (final kw in keywords) {
+      for (final app in _installedApps) {
+        final p = app.packageNameAndroid.toLowerCase();
+        final n = app.name.toLowerCase();
+        if (p.contains(kw) || n == kw) {
+          return app;
+        }
+      }
+    }
+    return null;
+  }
+
+  List<InstalledApp> get resolvedDockApps {
+    final result = <InstalledApp>[];
+    final seen = <String>{};
+    for (final pkg in _customization.dockPackages) {
+      final hit = _installedApps
+          .where((a) => a.packageNameAndroid == pkg)
+          .firstOrNull;
+      if (hit != null && seen.add(hit.packageNameAndroid)) {
+        result.add(hit);
+      }
+    }
+    if (result.length < 4) {
+      for (final role in const ['phone', 'messages', 'browser', 'camera']) {
+        final app = resolveInstalledByRole(role);
+        if (app != null && seen.add(app.packageNameAndroid)) {
+          result.add(app);
+        }
+        if (result.length >= 4) break;
+      }
+    }
+    if (result.isEmpty) {
+      return [
+        for (final pkg in _customization.dockPackages)
+          InstalledApp(
+            name: pkg.split('.').last,
+            packageNameAndroid: pkg,
+            isSystemEssential: true,
+          ),
+      ];
+    }
+    return result;
+  }
+
+  List<InstalledApp> get resolvedVaultFolderApps {
+    final dockSet = resolvedDockApps.map((a) => a.packageNameAndroid).toSet();
+    final result = <InstalledApp>[];
+    final seen = <String>{};
+    for (final role in const [
+      'pay',
+      'clock',
+      'gallery',
+      'settings',
+      'notes',
+      'maps',
+      'phone',
+      'messages',
+      'camera',
+      'browser',
+    ]) {
+      final app = resolveInstalledByRole(role);
+      if (app != null &&
+          !dockSet.contains(app.packageNameAndroid) &&
+          seen.add(app.packageNameAndroid)) {
+        result.add(app);
+      }
+      if (result.length >= 7) break;
+    }
+    if (result.length < 7) {
+      for (final app in _installedApps) {
+        if (!dockSet.contains(app.packageNameAndroid) &&
+            !isPackageMonitored(app.packageNameAndroid) &&
+            seen.add(app.packageNameAndroid)) {
+          result.add(app);
+        }
+        if (result.length >= 7) break;
+      }
+    }
+    return result;
   }
 
   void reorderHomeApps(String draggedPkg, String targetPkg) {
@@ -443,7 +562,6 @@ class MinuteLockController extends ChangeNotifier {
   }
 
   void toggleEssentialPin(String packageName) {
-    if (isPackageMonitored(packageName)) return;
     if (_pinnedEssentialPackages.contains(packageName)) {
       _pinnedEssentialPackages.remove(packageName);
     } else {
@@ -452,6 +570,17 @@ class MinuteLockController extends ChangeNotifier {
     _syncRules();
     notifyListeners();
   }
+
+  Future<void> openAppInfo(String packageName) =>
+      _bridge.openAppInfo(packageName);
+
+  Future<void> uninstallApp(String packageName) =>
+      _bridge.uninstallApp(packageName);
+
+  Future<bool> expandNotificationShade() => _bridge.expandNotifications();
+
+  void registerHomePressedHandler(VoidCallback? callback) =>
+      _bridge.setHomePressedHandler(callback);
 
   void toggleAppSelection(String appId) {
     if (isEditingLocked) return;
@@ -520,6 +649,9 @@ class MinuteLockController extends ChangeNotifier {
   }
 
   InstalledApp resolveAlwaysAllowedApp({required bool isMessages}) {
+    final roleApp =
+        resolveInstalledByRole(isMessages ? 'messages' : 'phone');
+    if (roleApp != null) return roleApp;
     for (final app in _installedApps) {
       final p = app.packageNameAndroid.toLowerCase();
       if (!BudgetEngine.isAlwaysAllowedEssentialPackage(p)) continue;
@@ -791,10 +923,44 @@ class MinuteLockController extends ChangeNotifier {
   Future<void> _initNativeState() async {
     await _restorePersistedRules();
     await _refreshPermissions();
-    final nativeApps = await _bridge.getInstalledApps();
-    if (_disposed || nativeApps == null || nativeApps.isEmpty) return;
-    _installedApps = nativeApps;
+    final results = await Future.wait([
+      _bridge.getInstalledApps(),
+      _bridge.getSystemRolePackages(),
+    ]);
+    if (_disposed) return;
+    final nativeApps = results[0] as List<InstalledApp>?;
+    final roles = results[1] as Map<String, String>?;
+    if (roles != null && roles.isNotEmpty) {
+      _systemRolePackages = roles;
+    }
+    if (nativeApps != null && nativeApps.isNotEmpty) {
+      _installedApps = nativeApps;
+      _reconcileDockWithInstalledApps();
+    }
     notifyListeners();
+  }
+
+  void _reconcileDockWithInstalledApps() {
+    final installedSet =
+        _installedApps.map((a) => a.packageNameAndroid).toSet();
+    final currentDock = _customization.dockPackages;
+    final validCount = currentDock.where(installedSet.contains).length;
+    if (validCount == currentDock.length && validCount >= 2) return;
+
+    final rebuilt = <String>[
+      for (final pkg in currentDock)
+        if (installedSet.contains(pkg)) pkg,
+    ];
+    for (final role in const ['phone', 'messages', 'browser', 'camera']) {
+      if (rebuilt.length >= 4) break;
+      final roleApp = resolveInstalledByRole(role);
+      if (roleApp != null && !rebuilt.contains(roleApp.packageNameAndroid)) {
+        rebuilt.add(roleApp.packageNameAndroid);
+      }
+    }
+    if (rebuilt.isNotEmpty) {
+      _customization = _customization.copyWith(dockPackages: rebuilt);
+    }
   }
 
   Future<void> _restorePersistedRules() async {

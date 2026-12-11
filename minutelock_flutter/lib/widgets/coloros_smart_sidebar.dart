@@ -85,8 +85,8 @@ class _ColorOsSmartSidebarState extends State<ColorOsSmartSidebar> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
               borderRadius: 26,
-              blurSigma: 24,
-              baseOpacity: 0.12,
+              enableBlur: false,
+              baseOpacity: 0.14,
               highlightOpacity: 0.38,
               tintColor: const Color(0xFFE2E8F0),
               child: Column(

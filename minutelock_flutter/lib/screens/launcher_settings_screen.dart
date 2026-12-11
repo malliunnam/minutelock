@@ -93,7 +93,7 @@ class _LauncherSettingsScreenState extends State<LauncherSettingsScreen> {
                           horizontal: AppSpacing.md, vertical: AppSpacing.xs),
                       child: LiquidGlassSurface(
                         borderRadius: 999,
-                        blurSigma: 18,
+                        enableBlur: false,
                         baseOpacity: 0.10,
                         highlightOpacity: 0.34,
                         padding: const EdgeInsets.all(4),

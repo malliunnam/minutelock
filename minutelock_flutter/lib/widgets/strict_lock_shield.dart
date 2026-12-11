@@ -107,7 +107,7 @@ class _StrictLockShieldState extends State<StrictLockShield> {
       child: Material(
         color: Colors.transparent,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
             decoration: BoxDecoration(
               gradient: RadialGradient(
@@ -174,8 +174,8 @@ class _StrictLockShieldState extends State<StrictLockShield> {
                       LiquidGlassSurface(
                         width: double.infinity,
                         borderRadius: 24,
-                        blurSigma: 22,
-                        baseOpacity: 0.08,
+                        enableBlur: false,
+                        baseOpacity: 0.10,
                         highlightOpacity: 0.32,
                         accentGlowColor: AppColors.crimson,
                         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -217,8 +217,8 @@ class _StrictLockShieldState extends State<StrictLockShield> {
                       LiquidGlassSurface(
                         width: double.infinity,
                         borderRadius: 18,
-                        blurSigma: 18,
-                        baseOpacity: 0.06,
+                        enableBlur: false,
+                        baseOpacity: 0.08,
                         highlightOpacity: 0.24,
                         padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.md, vertical: 14),

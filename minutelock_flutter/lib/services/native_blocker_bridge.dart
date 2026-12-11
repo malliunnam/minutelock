@@ -106,6 +106,74 @@ class NativeBlockerBridge {
     }
   }
 
+  Future<Map<String, String>?> getSystemRolePackages() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return null;
+    }
+    try {
+      final raw = await channel
+          .invokeMapMethod<String, dynamic>('getSystemRolePackages');
+      if (raw == null) return null;
+      return {
+        for (final entry in raw.entries)
+          if (entry.value != null) entry.key: entry.value.toString(),
+      };
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  Future<bool> openAppInfo(String packageName) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+    try {
+      final ok = await channel
+          .invokeMethod<bool>('openAppInfo', {'packageName': packageName});
+      return ok ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  Future<bool> uninstallApp(String packageName) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+    try {
+      final ok = await channel
+          .invokeMethod<bool>('uninstallApp', {'packageName': packageName});
+      return ok ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  Future<bool> expandNotifications() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+    try {
+      final ok = await channel.invokeMethod<bool>('expandNotifications');
+      return ok ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  void setHomePressedHandler(VoidCallback? onHomePressed) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    if (onHomePressed == null) {
+      channel.setMethodCallHandler(null);
+      return;
+    }
+    channel.setMethodCallHandler((call) async {
+      if (call.method == 'onHomePressed') {
+        onHomePressed();
+      }
+    });
+  }
+
   Future<bool> requestPermission(BlockerPermissionKind kind) async {
     try {
       switch (kind) {

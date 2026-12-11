@@ -48,33 +48,85 @@ class AppBadge extends StatelessWidget {
   final double size;
   final LauncherIconShape iconShape;
 
+  static final Map<int, ImageProvider> _imageCache = {};
+
+  static ImageProvider _cachedMemoryImage(Uint8List bytes, int cachePx) {
+    final key = Object.hash(identityHashCode(bytes), cachePx);
+    return _imageCache.putIfAbsent(
+      key,
+      () => ResizeImage(
+        MemoryImage(bytes),
+        width: cachePx,
+        height: cachePx,
+      ),
+    );
+  }
+
+  Widget _clipToShape(Widget child) {
+    if (iconShape == LauncherIconShape.circle) {
+      return ClipOval(child: child);
+    }
+    final radius = iconShape == LauncherIconShape.squircle
+        ? size * 0.28
+        : size * 0.22;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ShapeBorder tileShape = switch (iconShape) {
-      LauncherIconShape.squircle => ContinuousRectangleBorder(
-          borderRadius: BorderRadius.circular(size * 0.44),
-        ),
-      LauncherIconShape.circle => const CircleBorder(),
-      LauncherIconShape.rounded => RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(size * 0.24),
-        ),
-    };
     final spec = _resolveBrandSpec(packageName, appName);
 
     Widget iconBody;
     if (iconBytes != null && iconBytes!.isNotEmpty) {
-      iconBody = ClipPath(
-        clipper: ShapeBorderClipper(shape: tileShape),
-        child: Image.memory(
-          iconBytes!,
+      final cachePx = (size * 2.0).round().clamp(48, 144);
+      iconBody = _clipToShape(
+        Image(
+          image: _cachedMemoryImage(iconBytes!, cachePx),
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _buildSculptedTile(spec, tileShape),
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.low,
+          errorBuilder: (_, _, _) => _buildSculptedTile(spec),
         ),
       );
     } else {
-      iconBody = _buildSculptedTile(spec, tileShape);
+      iconBody = _buildSculptedTile(spec);
+    }
+
+    final radius = iconShape == LauncherIconShape.squircle
+        ? size * 0.28
+        : size * 0.22;
+
+    Widget badgedBody = (size >= 46 && !isLocked)
+        ? Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: iconShape == LauncherIconShape.circle
+                  ? BoxShape.circle
+                  : BoxShape.rectangle,
+              borderRadius: iconShape == LauncherIconShape.circle
+                  ? null
+                  : BorderRadius.circular(radius),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.36),
+                  blurRadius: 10,
+                  spreadRadius: -2,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: iconBody,
+          )
+        : SizedBox(width: size, height: size, child: iconBody);
+
+    if (isLocked) {
+      badgedBody = Opacity(opacity: 0.36, child: badgedBody);
     }
 
     return SizedBox(
@@ -83,34 +135,7 @@ class AppBadge extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
-            opacity: isLocked ? 0.36 : 1.0,
-            child: Container(
-              width: size,
-              height: size,
-              decoration: ShapeDecoration(
-                shape: tileShape,
-                shadows: isLocked
-                    ? null
-                    : [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.48),
-                          blurRadius: 16,
-                          spreadRadius: -2,
-                          offset: const Offset(0, 8),
-                        ),
-                        BoxShadow(
-                          color: spec.glowColor.withValues(alpha: 0.24),
-                          blurRadius: 14,
-                          spreadRadius: -3,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-              ),
-              child: iconBody,
-            ),
-          ),
+          badgedBody,
           if (isLocked)
             Positioned(
               right: -4,
@@ -158,13 +183,9 @@ class AppBadge extends StatelessWidget {
     return '${secs}s';
   }
 
-  Widget _buildSculptedTile(
-    _BrandIconSpec spec,
-    ShapeBorder shape,
-  ) {
-    return ClipPath(
-      clipper: ShapeBorderClipper(shape: shape),
-      child: RepaintBoundary(
+  Widget _buildSculptedTile(_BrandIconSpec spec) {
+    return _clipToShape(
+      RepaintBoundary(
         child: SizedBox(
           width: size,
           height: size,

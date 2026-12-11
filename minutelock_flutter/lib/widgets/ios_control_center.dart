@@ -88,7 +88,7 @@ class _IosControlCenterOverlayState extends State<_IosControlCenterOverlay> {
   @override
   Widget build(BuildContext context) {
     return BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: widget.onClose,

@@ -1,5 +1,6 @@
 package com.minutelock.minutelock_flutter
 
+import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -10,118 +11,249 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
+import android.provider.MediaStore
 import android.provider.Settings
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.minutelock/blocker"
+    private val bgExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var methodChannel: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.action == Intent.ACTION_MAIN) {
+            methodChannel?.invokeMethod("onHomePressed", null)
+        }
+    }
+
+    override fun onDestroy() {
+        bgExecutor.shutdownNow()
+        super.onDestroy()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "getPermissionStatus" -> {
-                        result.success(
-                            mapOf(
-                                "usageAccessGranted" to hasUsageAccessPermission(),
-                                "overlayGranted" to Settings.canDrawOverlays(this),
-                                "accessibilityEnabled" to isAccessibilityServiceEnabled(),
-                                "screenTimeAuthorized" to false,
-                                "isDefaultLauncher" to isDefaultHomeLauncher(),
-                            )
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+        methodChannel = channel
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getPermissionStatus" -> {
+                    result.success(
+                        mapOf(
+                            "usageAccessGranted" to hasUsageAccessPermission(),
+                            "overlayGranted" to Settings.canDrawOverlays(this),
+                            "accessibilityEnabled" to isAccessibilityServiceEnabled(),
+                            "screenTimeAuthorized" to false,
+                            "isDefaultLauncher" to isDefaultHomeLauncher(),
                         )
-                    }
+                    )
+                }
 
-                    "getInstalledApps" -> {
-                        result.success(queryInstalledLaunchableApps())
+                "getInstalledApps" -> {
+                    bgExecutor.execute {
+                        val apps = queryInstalledLaunchableApps()
+                        mainHandler.post { result.success(apps) }
                     }
+                }
 
-                    "launchApp" -> {
-                        val pkg = call.argument<String>("packageName")
-                        if (pkg.isNullOrBlank()) {
-                            result.success(false)
+                "getSystemRolePackages" -> {
+                    bgExecutor.execute {
+                        val roles = resolveDefaultSystemRolePackages()
+                        mainHandler.post { result.success(roles) }
+                    }
+                }
+
+                "launchApp" -> {
+                    val pkg = call.argument<String>("packageName")
+                    if (pkg.isNullOrBlank()) {
+                        result.success(false)
+                    } else {
+                        val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+                        if (launchIntent != null) {
+                            launchIntent.addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                            )
+                            startActivity(launchIntent)
+                            result.success(true)
                         } else {
-                            val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
-                            if (launchIntent != null) {
-                                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                startActivity(launchIntent)
-                                result.success(true)
-                            } else {
-                                result.success(false)
-                            }
+                            result.success(false)
                         }
                     }
+                }
 
-                    "openDefaultLauncherSettings" -> {
-                        startActivity(
-                            Intent(Settings.ACTION_HOME_SETTINGS).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                        )
-                        result.success(null)
+                "openAppInfo" -> {
+                    val pkg = call.argument<String>("packageName")
+                    if (!pkg.isNullOrBlank()) {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.parse("package:$pkg")
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } else {
+                        result.success(false)
                     }
+                }
 
-                    "openUsageAccessSettings" -> {
-                        startActivity(
-                            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                        )
-                        result.success(null)
+                "uninstallApp" -> {
+                    val pkg = call.argument<String>("packageName")
+                    if (!pkg.isNullOrBlank()) {
+                        val intent = Intent(Intent.ACTION_DELETE).apply {
+                            data = Uri.parse("package:$pkg")
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } else {
+                        result.success(false)
                     }
+                }
 
-                    "openOverlaySettings" -> {
-                        startActivity(
-                            Intent(
-                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:$packageName")
-                            ).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                        )
-                        result.success(null)
-                    }
+                "expandNotifications" -> {
+                    result.success(tryExpandNotificationShade())
+                }
 
-                    "openAccessibilitySettings" -> {
-                        startActivity(
-                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                        )
-                        result.success(null)
-                    }
+                "openDefaultLauncherSettings" -> {
+                    startActivity(
+                        Intent(Settings.ACTION_HOME_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                    result.success(null)
+                }
 
-                    "syncRules" -> {
-                        val payloadJson = call.argument<String>("payloadJson") ?: "{}"
-                        getSharedPreferences("minutelock_rules", Context.MODE_PRIVATE)
-                            .edit()
-                            .putString("rules_json", payloadJson)
-                            .apply()
-                        result.success(null)
-                    }
+                "openUsageAccessSettings" -> {
+                    startActivity(
+                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                    result.success(null)
+                }
 
-                    "loadRules" -> {
+                "openOverlaySettings" -> {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:$packageName")
+                        ).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                    result.success(null)
+                }
+
+                "openAccessibilitySettings" -> {
+                    startActivity(
+                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
+                    result.success(null)
+                }
+
+                "syncRules" -> {
+                    val payloadJson = call.argument<String>("payloadJson") ?: "{}"
+                    getSharedPreferences("minutelock_rules", Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("rules_json", payloadJson)
+                        .apply()
+                    result.success(null)
+                }
+
+                "loadRules" -> {
+                    bgExecutor.execute {
                         val saved = getSharedPreferences("minutelock_rules", Context.MODE_PRIVATE)
                             .getString("rules_json", null)
-                        result.success(saved)
+                        mainHandler.post { result.success(saved) }
                     }
-
-                    "getTodayUsageSeconds" -> {
-                        val pkgs = call.argument<List<String>>("packageNames") ?: emptyList()
-                        val sinceMs = call.argument<Number>("sinceEpochMs")?.toLong()
-                            ?: (System.currentTimeMillis() - 86_400_000L)
-                        result.success(queryTodayUsageSeconds(pkgs, sinceMs))
-                    }
-
-                    else -> result.notImplemented()
                 }
+
+                "getTodayUsageSeconds" -> {
+                    val pkgs = call.argument<List<String>>("packageNames") ?: emptyList()
+                    val sinceMs = call.argument<Number>("sinceEpochMs")?.toLong()
+                        ?: (System.currentTimeMillis() - 86_400_000L)
+                    bgExecutor.execute {
+                        val stats = queryTodayUsageSeconds(pkgs, sinceMs)
+                        mainHandler.post { result.success(stats) }
+                    }
+                }
+
+                else -> result.notImplemented()
             }
+        }
+    }
+
+    @SuppressLint("WrongConstant", "PrivateApi")
+    private fun tryExpandNotificationShade(): Boolean {
+        return try {
+            val sbService = getSystemService("statusbar") ?: return false
+            val statusbarManager = Class.forName("android.app.StatusBarManager")
+            val expand = statusbarManager.getMethod("expandNotificationsPanel")
+            expand.invoke(sbService)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun resolveDefaultSystemRolePackages(): Map<String, String> {
+        val roles = mutableMapOf<String, String>()
+        resolveLaunchablePackageForIntent(Intent(Intent.ACTION_DIAL))?.let {
+            roles["phone"] = it
+        }
+        resolveLaunchablePackageForIntent(
+            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))
+        )?.let {
+            roles["messages"] = it
+        }
+        resolveLaunchablePackageForIntent(Intent(MediaStore.ACTION_IMAGE_CAPTURE))?.let {
+            roles["camera"] = it
+        }
+        resolveLaunchablePackageForIntent(
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))
+        )?.let {
+            roles["browser"] = it
+        }
+        return roles
+    }
+
+    private fun resolveLaunchablePackageForIntent(intent: Intent): String? {
+        return try {
+            val resolved = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            val pkg = resolved?.activityInfo?.packageName ?: return null
+            if (pkg == "android" || packageManager.getLaunchIntentForPackage(pkg) == null) {
+                val candidates = packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+                candidates.firstOrNull {
+                    val cp = it.activityInfo?.packageName
+                    cp != null && cp != "android" && packageManager.getLaunchIntentForPackage(cp) != null
+                }?.activityInfo?.packageName
+            } else {
+                pkg
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun queryInstalledLaunchableApps(): List<Map<String, Any>> {
@@ -140,7 +272,7 @@ class MainActivity : FlutterActivity() {
                 "packageName" to pkg,
             )
             val iconBytes = try {
-                drawableToPngBytes(info.loadIcon(packageManager))
+                drawableToWebpBytes(info.loadIcon(packageManager))
             } catch (_: Exception) {
                 null
             }
@@ -153,8 +285,8 @@ class MainActivity : FlutterActivity() {
         return list
     }
 
-    private fun drawableToPngBytes(drawable: Drawable): ByteArray {
-        val targetSize = 96
+    private fun drawableToWebpBytes(drawable: Drawable): ByteArray {
+        val targetSize = 72
         val rawBitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) {
             drawable.bitmap
         } else {
@@ -169,8 +301,16 @@ class MainActivity : FlutterActivity() {
         } else {
             rawBitmap
         }
-        val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.PNG, 90, out)
+        val out = ByteArrayOutputStream(2048)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            scaled.compress(Bitmap.CompressFormat.WEBP_LOSSY, 76, out)
+        } else {
+            @Suppress("DEPRECATION")
+            scaled.compress(Bitmap.CompressFormat.WEBP, 76, out)
+        }
+        if (scaled !== rawBitmap) {
+            scaled.recycle()
+        }
         return out.toByteArray()
     }
 

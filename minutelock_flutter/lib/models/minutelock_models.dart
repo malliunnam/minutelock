@@ -29,6 +29,8 @@ enum AppLibraryCategory {
     }
     if (p.contains('dialer') ||
         p.contains('messaging') ||
+        p.contains('mms') ||
+        p.contains('contacts') ||
         p.contains('whatsapp') ||
         p.contains('camera') ||
         n == 'phone' ||
@@ -38,7 +40,10 @@ enum AppLibraryCategory {
     if (p.contains('paisa') ||
         p.contains('maps') ||
         p.contains('keep') ||
-        p.contains('deskclock') ||
+        p.contains('clock') ||
+        p.contains('calendar') ||
+        p.contains('settings') ||
+        p.contains('notes') ||
         n.contains('pay') ||
         n == 'notes') {
       return AppLibraryCategory.productivity;

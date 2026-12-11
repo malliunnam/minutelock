@@ -69,28 +69,7 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
   Widget build(BuildContext context) {
     final controller = widget.controller;
     _syncDiscAnimation();
-    const folderPkgs = [
-      'com.google.android.dialer',
-      'com.google.android.apps.messaging',
-      'com.google.android.apps.nbu.paisa.user',
-      'com.google.android.apps.maps',
-      'com.google.android.keep',
-      'com.android.chrome',
-      'com.google.android.deskclock',
-      'com.android.camera2',
-    ];
-    final folderApps = [
-      for (final pkg in folderPkgs)
-        controller.installedApps
-                .where((a) => a.packageNameAndroid == pkg)
-                .firstOrNull ??
-            InstalledApp(
-              name: pkg.split('.').last,
-              packageNameAndroid: pkg,
-              isSystemEssential: true,
-            ),
-    ];
-
+    final folderApps = controller.resolvedVaultFolderApps;
     final primaryThree = folderApps.take(3).toList();
     final miniCluster = folderApps.skip(3).take(4).toList();
     final isAudio = controller.isAmbientFocusAudioOn;
@@ -98,11 +77,12 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
 
     return Row(
       children: [
-        // Real ColorOS 15 / iOS 2x2 Large Glass Folder
+        // 2x2 Large Glass Folder (Real Installed Apps)
         Expanded(
           child: LiquidGlassSurface(
             height: 132,
             borderRadius: 26,
+            enableBlur: false,
             padding: const EdgeInsets.all(10),
             baseOpacity: 0.12,
             highlightOpacity: 0.44,
@@ -115,26 +95,29 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _FolderDirectIcon(
-                            app: primaryThree[0],
-                            onTap: () =>
-                                controller.launchFromLauncher(primaryThree[0]),
-                          ),
-                          _FolderDirectIcon(
-                            app: primaryThree[1],
-                            onTap: () =>
-                                controller.launchFromLauncher(primaryThree[1]),
-                          ),
+                          if (primaryThree.isNotEmpty)
+                            _FolderDirectIcon(
+                              app: primaryThree[0],
+                              onTap: () =>
+                                  controller.launchFromLauncher(primaryThree[0]),
+                            ),
+                          if (primaryThree.length > 1)
+                            _FolderDirectIcon(
+                              app: primaryThree[1],
+                              onTap: () =>
+                                  controller.launchFromLauncher(primaryThree[1]),
+                            ),
                         ],
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _FolderDirectIcon(
-                            app: primaryThree[2],
-                            onTap: () =>
-                                controller.launchFromLauncher(primaryThree[2]),
-                          ),
+                          if (primaryThree.length > 2)
+                            _FolderDirectIcon(
+                              app: primaryThree[2],
+                              onTap: () =>
+                                  controller.launchFromLauncher(primaryThree[2]),
+                            ),
                           // 4th quadrant: 2x2 miniature cluster -> opens frosted expanded folder!
                           GestureDetector(
                             onTap: () => _openExpandedFolder(
@@ -208,6 +191,7 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
           child: LiquidGlassSurface(
             height: 132,
             borderRadius: 26,
+            enableBlur: false,
             padding: const EdgeInsets.all(10),
             baseOpacity: 0.12,
             highlightOpacity: 0.44,
@@ -429,7 +413,7 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (dialogCtx) {
         return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => Navigator.of(dialogCtx).pop(),
@@ -444,8 +428,8 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                       onTap: () {},
                       child: LiquidGlassSurface(
                         borderRadius: 32,
-                        blurSigma: 28,
-                        baseOpacity: 0.14,
+                        enableBlur: false,
+                        baseOpacity: 0.16,
                         highlightOpacity: 0.45,
                         padding: const EdgeInsets.all(20),
                         child: Column(

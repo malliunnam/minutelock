@@ -151,6 +151,8 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
   String _query = '';
   _DrawerFilter _filter = _DrawerFilter.all;
   String? _activeIndexLetter;
+  List<InstalledApp>? _cachedSource;
+  List<InstalledApp> _sortedApps = const [];
 
   @override
   void dispose() {
@@ -159,8 +161,20 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
     super.dispose();
   }
 
-  void _jumpToLetter(String letter, List<InstalledApp> apps) {
-    setState(() => _activeIndexLetter = letter);
+  List<InstalledApp> _getSortedApps(List<InstalledApp> source) {
+    if (!identical(_cachedSource, source)) {
+      _cachedSource = source;
+      _sortedApps = List<InstalledApp>.from(source)
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    }
+    return _sortedApps;
+  }
+
+  void _jumpToLetter(String letter, List<InstalledApp> apps,
+      {bool animate = true}) {
+    if (_activeIndexLetter != letter) {
+      setState(() => _activeIndexLetter = letter);
+    }
     final idx = apps.indexWhere(
       (a) => a.name.toUpperCase().startsWith(letter),
     );
@@ -170,13 +184,17 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
         0.0,
         _gridScrollController.position.maxScrollExtent,
       );
-      _gridScrollController.animateTo(
-        offset,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-      );
+      if (animate) {
+        _gridScrollController.animateTo(
+          offset,
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _gridScrollController.jumpTo(offset);
+      }
     }
-    Future.delayed(const Duration(milliseconds: 650), () {
+    Future.delayed(const Duration(milliseconds: 550), () {
       if (mounted && _activeIndexLetter == letter) {
         setState(() => _activeIndexLetter = null);
       }
@@ -186,8 +204,7 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
-    final allApps = List<InstalledApp>.from(controller.installedApps)
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final allApps = _getSortedApps(controller.installedApps);
 
     final pinnedStrip = controller.essentialApps.take(4).toList();
 
@@ -438,6 +455,7 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                               Expanded(
                                 child: GridView.builder(
                                   controller: _gridScrollController,
+                                  physics: const ClampingScrollPhysics(),
                                   padding: const EdgeInsets.only(bottom: 24),
                                   gridDelegate:
                                       const SliverGridDelegateWithFixedCrossAxisCount(
@@ -478,38 +496,68 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                                   },
                                 ),
                               ),
-                              // OxygenOS / ColorOS Right-Edge A-Z Fast Scroller
+                              // Smooth Right-Edge A-Z Fast Scroller (Tap & Drag Scrub)
                               if (availableLetters.length > 2)
                                 SizedBox(
-                                  width: 22,
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      for (final ch in availableLetters)
-                                        GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: () =>
-                                              _jumpToLetter(ch, filtered),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 2),
-                                            child: Text(
-                                              ch,
-                                              style: TextStyle(
-                                                color: _activeIndexLetter == ch
-                                                    ? AppColors.emerald
-                                                    : Colors.white
-                                                        .withValues(alpha: 0.48),
-                                                fontSize: 10,
-                                                fontWeight:
-                                                    _activeIndexLetter == ch
-                                                        ? FontWeight.w800
-                                                        : FontWeight.w600,
+                                  width: 26,
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      void handleScrub(double localDy) {
+                                        final itemCount = availableLetters.length;
+                                        if (itemCount == 0 ||
+                                            constraints.maxHeight <= 0) {
+                                          return;
+                                        }
+                                        final ratio = (localDy /
+                                                constraints.maxHeight)
+                                            .clamp(0.0, 0.999);
+                                        final idx =
+                                            (ratio * itemCount).floor();
+                                        _jumpToLetter(
+                                          availableLetters[idx],
+                                          filtered,
+                                          animate: false,
+                                        );
+                                      }
+
+                                      return GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onVerticalDragDown: (d) =>
+                                            handleScrub(d.localPosition.dy),
+                                        onVerticalDragUpdate: (d) =>
+                                            handleScrub(d.localPosition.dy),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceEvenly,
+                                          children: [
+                                            for (final ch in availableLetters)
+                                              GestureDetector(
+                                                behavior:
+                                                    HitTestBehavior.opaque,
+                                                onTap: () => _jumpToLetter(
+                                                    ch, filtered),
+                                                child: Text(
+                                                  ch,
+                                                  style: TextStyle(
+                                                    color:
+                                                        _activeIndexLetter == ch
+                                                            ? AppColors.emerald
+                                                            : Colors.white
+                                                                .withValues(
+                                                                    alpha:
+                                                                        0.54),
+                                                    fontSize: 10.5,
+                                                    fontWeight:
+                                                        _activeIndexLetter == ch
+                                                            ? FontWeight.w800
+                                                            : FontWeight.w600,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                          ),
+                                          ],
                                         ),
-                                    ],
+                                      );
+                                    },
                                   ),
                                 ),
                             ],
@@ -520,8 +568,8 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                                 width: 64,
                                 height: 64,
                                 borderRadius: 20,
-                                blurSigma: 18,
-                                baseOpacity: 0.16,
+                                enableBlur: false,
+                                baseOpacity: 0.22,
                                 highlightOpacity: 0.44,
                                 child: Center(
                                   child: Text(
@@ -704,7 +752,7 @@ class IosAppLibraryGrid extends StatelessWidget {
       barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (dialogCtx) {
         return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => Navigator.of(dialogCtx).pop(),
@@ -719,8 +767,8 @@ class IosAppLibraryGrid extends StatelessWidget {
                       onTap: () {},
                       child: LiquidGlassSurface(
                         borderRadius: 32,
-                        blurSigma: 28,
-                        baseOpacity: 0.14,
+                        enableBlur: false,
+                        baseOpacity: 0.16,
                         highlightOpacity: 0.44,
                         padding: const EdgeInsets.all(20),
                         child: Column(
@@ -906,19 +954,18 @@ void showDrawerAppMenu(
                 );
               },
             ),
-          if (!isMonitored)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                isEssential ? Icons.push_pin : Icons.push_pin_outlined,
-                color: AppColors.textSecondary,
-              ),
-              title: Text(isEssential ? 'Unpin from Home' : 'Pin to Home'),
-              onTap: () {
-                Navigator.of(sheetCtx).pop();
-                controller.toggleEssentialPin(app.packageNameAndroid);
-              },
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              isEssential ? Icons.push_pin : Icons.push_pin_outlined,
+              color: AppColors.textSecondary,
             ),
+            title: Text(isEssential ? 'Unpin from Home' : 'Pin to Home'),
+            onTap: () {
+              Navigator.of(sheetCtx).pop();
+              controller.toggleEssentialPin(app.packageNameAndroid);
+            },
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(
@@ -937,6 +984,29 @@ void showDrawerAppMenu(
               controller.toggleDockApp(app.packageNameAndroid);
             },
           ),
+          if (controller.permissions.isNativeBridgeAvailable) ...[
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.info_outline_rounded,
+                  color: AppColors.textSecondary),
+              title: const Text('App Info'),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                controller.openAppInfo(app.packageNameAndroid);
+              },
+            ),
+            if (!isAlwaysAllowed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.delete_outline_rounded,
+                    color: AppColors.crimson),
+                title: const Text('Uninstall App'),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  controller.uninstallApp(app.packageNameAndroid);
+                },
+              ),
+          ],
         ],
       );
     },

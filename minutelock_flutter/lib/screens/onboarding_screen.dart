@@ -211,8 +211,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 width: 68,
                 height: 68,
                 borderRadius: 24,
-                blurSigma: 22,
-                baseOpacity: 0.14,
+                enableBlur: false,
+                baseOpacity: 0.16,
                 highlightOpacity: 0.48,
                 accentGlowColor: AppColors.emerald,
                 child: const Center(
@@ -385,8 +385,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           LiquidGlassSurface(
             width: double.infinity,
             borderRadius: 22,
-            blurSigma: 18,
-            baseOpacity: 0.07,
+            enableBlur: false,
+            baseOpacity: 0.08,
             highlightOpacity: 0.30,
             padding: const EdgeInsets.all(10),
             child: ConstrainedBox(
@@ -404,76 +404,82 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                   )
-                : SingleChildScrollView(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final app in apps)
-                          Builder(
-                            builder: (context) {
-                              final selected = _selectedPackages
-                                  .contains(app.packageNameAndroid);
-                              return GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    if (selected) {
-                                      _selectedPackages
-                                          .remove(app.packageNameAndroid);
-                                    } else {
-                                      _selectedPackages
-                                          .add(app.packageNameAndroid);
-                                    }
-                                  });
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 160),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 11, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? Colors.white.withValues(alpha: 0.16)
-                                        : Colors.white.withValues(alpha: 0.05),
-                                    borderRadius: BorderRadius.circular(15),
-                                    border: Border.all(
-                                      color: selected
-                                          ? AppColors.emerald
-                                              .withValues(alpha: 0.75)
-                                          : Colors.white
-                                              .withValues(alpha: 0.10),
+                : SizedBox(
+                    height: 210,
+                    child: GridView.builder(
+                      padding: EdgeInsets.zero,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        mainAxisExtent: 44,
+                      ),
+                      itemCount: apps.length,
+                      itemBuilder: (context, index) {
+                        final app = apps[index];
+                        final selected = _selectedPackages
+                            .contains(app.packageNameAndroid);
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              if (selected) {
+                                _selectedPackages
+                                    .remove(app.packageNameAndroid);
+                              } else {
+                                _selectedPackages
+                                    .add(app.packageNameAndroid);
+                              }
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? Colors.white.withValues(alpha: 0.16)
+                                  : Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: selected
+                                    ? AppColors.emerald
+                                        .withValues(alpha: 0.75)
+                                    : Colors.white
+                                        .withValues(alpha: 0.10),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                AppBadge(
+                                  appName: app.name,
+                                  packageName: app.packageNameAndroid,
+                                  iconBytes: app.iconBytes,
+                                  size: 26,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    app.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      AppBadge(
-                                        appName: app.name,
-                                        packageName: app.packageNameAndroid,
-                                        iconBytes: app.iconBytes,
-                                        size: 26,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        app.name,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      if (selected) ...[
-                                        const SizedBox(width: 6),
-                                        const Icon(Icons.check_circle,
-                                            size: 16,
-                                            color: AppColors.emerald),
-                                      ],
-                                    ],
-                                  ),
                                 ),
-                              );
-                            },
+                                if (selected) ...[
+                                  const SizedBox(width: 4),
+                                  const Icon(Icons.check_circle,
+                                      size: 15,
+                                      color: AppColors.emerald),
+                                ],
+                              ],
+                            ),
                           ),
-                      ],
+                        );
+                      },
                     ),
                   ),
             ),

@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Crystal-cut Apple Liquid Glass surface with squircle geometry,
-/// multi-stop frosted refraction, inner catchlight sheen, and directional specular rim.
+/// Fast hardware-accelerated Liquid Glass surface using native rounded clipping,
+/// multi-stop translucent refraction, and crisp hairline specular borders.
 class LiquidGlassSurface extends StatelessWidget {
   const LiquidGlassSurface({
     super.key,
@@ -11,7 +11,7 @@ class LiquidGlassSurface extends StatelessWidget {
     this.borderRadius = 24,
     this.padding,
     this.margin,
-    this.blurSigma = 26,
+    this.blurSigma = 12,
     this.enableBlur = true,
     this.tintColor = Colors.white,
     this.baseOpacity = 0.10,
@@ -34,12 +34,13 @@ class LiquidGlassSurface extends StatelessWidget {
   final double? width;
   final double? height;
 
-  static const double _maxEffectiveBlur = 16.0;
+  static const double _maxEffectiveBlur = 12.0;
 
   @override
   Widget build(BuildContext context) {
-    final shape = ContinuousRectangleBorder(
-      borderRadius: BorderRadius.circular(borderRadius * 1.45),
+    final radius = BorderRadius.circular(borderRadius);
+    final borderColor = (accentGlowColor ?? Colors.white).withValues(
+      alpha: (highlightOpacity * 0.52).clamp(0.14, 0.46),
     );
 
     final innerSurface = Container(
@@ -47,14 +48,16 @@ class LiquidGlassSurface extends StatelessWidget {
       height: height,
       padding: padding,
       decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: borderColor, width: 1.0),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            tintColor.withValues(alpha: baseOpacity + 0.08),
-            tintColor.withValues(alpha: baseOpacity * 0.45),
-            const Color(0xFF060913).withValues(alpha: 0.22),
-            tintColor.withValues(alpha: baseOpacity * 0.85),
+            tintColor.withValues(alpha: (baseOpacity + 0.08).clamp(0.06, 0.36)),
+            tintColor.withValues(alpha: (baseOpacity * 0.45).clamp(0.03, 0.20)),
+            const Color(0xFF060913).withValues(alpha: 0.24),
+            tintColor.withValues(alpha: (baseOpacity * 0.85).clamp(0.04, 0.28)),
           ],
           stops: const [0.0, 0.36, 0.72, 1.0],
         ),
@@ -62,130 +65,42 @@ class LiquidGlassSurface extends StatelessWidget {
       child: child,
     );
 
-    final effectiveBlur = blurSigma.clamp(4.0, _maxEffectiveBlur);
-    final clippedGlass = ClipPath(
-      clipper: ShapeBorderClipper(shape: shape),
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          if (enableBlur)
-            BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: effectiveBlur,
-                sigmaY: effectiveBlur,
-              ),
-              child: innerSurface,
-            )
-          else
-            innerSurface,
-          // Subtle inner crystal top reflection band
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 22,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.white.withValues(alpha: highlightOpacity * 0.24),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
+    final Widget glassBody;
+    if (enableBlur) {
+      final effectiveBlur = blurSigma.clamp(4.0, _maxEffectiveBlur);
+      glassBody = ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: effectiveBlur,
+            sigmaY: effectiveBlur,
           ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _SpecularRimPainter(
-                  borderRadius: borderRadius * 1.45,
-                  highlightOpacity: highlightOpacity,
-                  accentColor: accentGlowColor,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+          child: innerSurface,
+        ),
+      );
+    } else {
+      glassBody = innerSurface;
+    }
 
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.50),
-            blurRadius: 28,
+            color: Colors.black.withValues(alpha: 0.34),
+            blurRadius: 14,
             spreadRadius: -4,
-            offset: const Offset(0, 14),
+            offset: const Offset(0, 8),
           ),
-          if (accentGlowColor != null)
-            BoxShadow(
-              color: accentGlowColor!.withValues(alpha: 0.20),
-              blurRadius: 24,
-              spreadRadius: -4,
-              offset: const Offset(0, 4),
-            ),
         ],
       ),
-      child: clippedGlass,
+      child: glassBody,
     );
   }
 }
 
-class _SpecularRimPainter extends CustomPainter {
-  const _SpecularRimPainter({
-    required this.borderRadius,
-    required this.highlightOpacity,
-    this.accentColor,
-  });
-
-  final double borderRadius;
-  final double highlightOpacity;
-  final Color? accentColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final shape = ContinuousRectangleBorder(
-      borderRadius: BorderRadius.circular(borderRadius),
-    );
-    final rect = Offset.zero & size;
-    final path = shape.getOuterPath(rect.deflate(0.65));
-
-    final rimColor = accentColor ?? Colors.white;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.25
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.white.withValues(alpha: (highlightOpacity * 1.25).clamp(0.0, 0.72)),
-          rimColor.withValues(alpha: highlightOpacity * 0.42),
-          Colors.white.withValues(alpha: 0.05),
-          rimColor.withValues(alpha: highlightOpacity * 0.55),
-        ],
-        stops: const [0.0, 0.28, 0.68, 1.0],
-      ).createShader(rect);
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_SpecularRimPainter oldDelegate) =>
-      oldDelegate.borderRadius != borderRadius ||
-      oldDelegate.highlightOpacity != highlightOpacity ||
-      oldDelegate.accentColor != accentColor;
-}
-
-/// Shared Apple Liquid Glass modal bottom sheet with frosted backdrop blur,
-/// top specular border rim, and clean grab indicator.
+/// Shared frosted Liquid Glass modal bottom sheet with lightweight backdrop blur.
 Future<T?> showFrostedGlassBottomSheet<T>(
   BuildContext context, {
   required Widget Function(BuildContext sheetCtx) builder,
@@ -199,14 +114,14 @@ Future<T?> showFrostedGlassBottomSheet<T>(
       return ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  const Color(0xFF141C30).withValues(alpha: 0.88),
+                  const Color(0xFF141C30).withValues(alpha: 0.90),
                   const Color(0xFF070A12).withValues(alpha: 0.97),
                 ],
               ),

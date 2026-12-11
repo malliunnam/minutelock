@@ -1,6 +1,8 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart'
+    show SystemChrome, SystemUiMode, SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/app_drawer_screen.dart';
@@ -9,7 +11,6 @@ import 'screens/launcher_settings_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'state/minutelock_controller.dart';
 import 'theme/app_theme.dart';
-import 'widgets/coloros_smart_sidebar.dart';
 import 'widgets/customize_launcher_sheet.dart';
 import 'widgets/ios_control_center.dart';
 import 'widgets/launcher_wallpaper.dart';
@@ -31,6 +32,14 @@ class LauncherScrollBehavior extends MaterialScrollBehavior {
 }
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    systemNavigationBarIconBrightness: Brightness.light,
+  ));
   runApp(const MinuteLockApp());
 }
 
@@ -44,6 +53,7 @@ class MinuteLockApp extends StatefulWidget {
 }
 
 class _MinuteLockAppState extends State<MinuteLockApp> {
+  final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
   late final MinuteLockController _controller;
   late final bool _ownsController;
   final PageController _pageController = PageController();
@@ -56,10 +66,19 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? MinuteLockController();
+    _controller.registerHomePressedHandler(_onSystemHomePressed);
+  }
+
+  void _onSystemHomePressed() {
+    _controller.setEditHomeMode(false);
+    _navKey.currentState?.popUntil((route) => route.isFirst);
+    _goToPage(0);
+    _goToHorizontalPage(1);
   }
 
   @override
   void dispose() {
+    _controller.registerHomePressedHandler(null);
     _pageController.dispose();
     _horizontalController.dispose();
     if (_ownsController) {
@@ -138,6 +157,7 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navKey,
       title: 'MinuteLock Launcher',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const LauncherScrollBehavior(),
@@ -287,10 +307,21 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                               NotificationListener<OverscrollNotification>(
                                 onNotification: (notification) {
                                   if (_pageIndex == 0 &&
-                                      notification.overscroll < -20 &&
+                                      notification.overscroll < -16 &&
                                       notification.metrics.axis ==
                                           Axis.vertical) {
-                                    _openShelf(navContext);
+                                    if (_controller
+                                        .permissions.isNativeBridgeAvailable) {
+                                      _controller
+                                          .expandNotificationShade()
+                                          .then((expanded) {
+                                        if (!expanded && navContext.mounted) {
+                                          _openShelf(navContext);
+                                        }
+                                      });
+                                    } else {
+                                      _openShelf(navContext);
+                                    }
                                   }
                                   return false;
                                 },
@@ -358,8 +389,8 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                   right: AppSpacing.lg,
                                   child: LiquidGlassSurface(
                                     borderRadius: 18,
-                                    blurSigma: 20,
-                                    baseOpacity: 0.18,
+                                    enableBlur: false,
+                                    baseOpacity: 0.22,
                                     highlightOpacity: 0.42,
                                     accentGlowColor: AppColors.emerald,
                                     padding: const EdgeInsets.symmetric(
@@ -390,36 +421,6 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                     ),
                                   ),
                                 ),
-                              // ColorOS Smart Edge Sidebar
-                              ColorOsSmartSidebar(
-                                onOpenScout: () => showOxygenShelfSheet(
-                                  navContext,
-                                  controller: _controller,
-                                  onOpenSettings: () =>
-                                      _openSettings(navContext),
-                                  autofocusSearch: true,
-                                ),
-                                onStartZen: () => _openZenStudio(navContext),
-                                onOpenQuickNote: () => showOxygenShelfSheet(
-                                  navContext,
-                                  controller: _controller,
-                                  onOpenSettings: () =>
-                                      _openSettings(navContext),
-                                ),
-                                onOpenWallpaper: () =>
-                                    _showWallpaperPicker(navContext),
-                                onOpenSettings: () => _openSettings(navContext),
-                                onOpenPhone: () =>
-                                    _controller.launchFromLauncher(
-                                  _controller.resolveAlwaysAllowedApp(
-                                      isMessages: false),
-                                ),
-                                onOpenMessages: () =>
-                                    _controller.launchFromLauncher(
-                                  _controller.resolveAlwaysAllowedApp(
-                                      isMessages: true),
-                                ),
-                              ),
                             ],
                           ),
                         ),
