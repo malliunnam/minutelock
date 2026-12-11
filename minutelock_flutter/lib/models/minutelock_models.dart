@@ -152,6 +152,7 @@ class LauncherCustomization {
     this.accentTheme = LauncherAccentTheme.emerald,
     this.glassIntensity = 1.0,
     this.dockPackages = defaultDockPackages,
+    this.klotskiSpans = const {},
   });
 
   static const List<String> defaultDockPackages = [
@@ -175,6 +176,9 @@ class LauncherCustomization {
   final LauncherAccentTheme accentTheme;
   final double glassIntensity;
   final List<String> dockPackages;
+  final Map<String, String> klotskiSpans;
+
+  String klotskiSpanFor(String pkg) => klotskiSpans[pkg] ?? '1x1';
 
   LauncherCustomization copyWith({
     int? gridColumns,
@@ -191,6 +195,7 @@ class LauncherCustomization {
     LauncherAccentTheme? accentTheme,
     double? glassIntensity,
     List<String>? dockPackages,
+    Map<String, String>? klotskiSpans,
   }) {
     return LauncherCustomization(
       gridColumns: (gridColumns ?? this.gridColumns).clamp(3, 5),
@@ -207,6 +212,7 @@ class LauncherCustomization {
       accentTheme: accentTheme ?? this.accentTheme,
       glassIntensity: (glassIntensity ?? this.glassIntensity).clamp(0.6, 1.5),
       dockPackages: dockPackages ?? this.dockPackages,
+      klotskiSpans: klotskiSpans ?? this.klotskiSpans,
     );
   }
 
@@ -225,6 +231,7 @@ class LauncherCustomization {
         'accentTheme': accentTheme.name,
         'glassIntensity': glassIntensity,
         'dockPackages': dockPackages,
+        'klotskiSpans': klotskiSpans,
       };
 
   factory LauncherCustomization.fromJson(Map<dynamic, dynamic> json) {
@@ -280,6 +287,11 @@ class LauncherCustomization {
       dockPackages: dockRaw is List && dockRaw.isNotEmpty
           ? dockRaw.map((e) => e.toString()).take(5).toList()
           : defaultDockPackages,
+      klotskiSpans: json['klotskiSpans'] is Map
+          ? (json['klotskiSpans'] as Map).map(
+              (k, v) => MapEntry(k.toString(), v.toString()),
+            )
+          : const {},
     );
   }
 }

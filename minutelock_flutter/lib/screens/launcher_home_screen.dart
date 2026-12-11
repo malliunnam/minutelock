@@ -358,83 +358,237 @@ class LauncherHomeScreen extends StatelessWidget {
                       .take(cfg.gridColumns * fittingRows)
                       .toList();
 
-                  return Align(
-                    alignment: Alignment.topCenter,
-                    child: GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cfg.gridColumns,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: cfg.gridColumns >= 5 ? 8 : 12,
-                        childAspectRatio: cfg.gridColumns >= 5
-                            ? 0.78
-                            : cfg.showHomeLabels
-                                ? 0.90
-                                : 1.05,
-                      ),
-                      itemCount: visibleApps.length,
-                      itemBuilder: (context, index) {
-                        final app = visibleApps[index];
-                    final reason =
-                        controller.getPackageLockReason(app.packageNameAndroid);
-                    final isLocked = reason.isLocked;
-                    final isMonitored =
-                        controller.isPackageMonitored(app.packageNameAndroid);
-                    final isSimulating = isMonitored &&
-                        controller.activeSimulatedAppId ==
-                            controller
-                                .findMonitoredByPackage(app.packageNameAndroid)
-                                ?.id;
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final spacing = cfg.gridColumns >= 5 ? 8.0 : 12.0;
+                      final cellW = (constraints.maxWidth -
+                              spacing * (cfg.gridColumns - 1)) /
+                          cfg.gridColumns;
+                      final baseCellH = cfg.gridColumns >= 5
+                          ? cellW / 0.78
+                          : cfg.showHomeLabels
+                              ? cellW / 0.90
+                              : cellW / 1.05;
 
-                    final effectiveIconSize = cfg.gridColumns >= 5 &&
-                            cfg.iconSize == LauncherIconSize.large
-                        ? 50.0
-                        : cfg.iconSize.px;
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: 12,
+                        children: [
+                          for (var index = 0;
+                              index < visibleApps.length;
+                              index++)
+                            Builder(
+                              builder: (context) {
+                                final app = visibleApps[index];
+                                final span = cfg
+                                    .klotskiSpanFor(app.packageNameAndroid);
+                                final isWide = span == '2x1' || span == '2x2';
+                                final isTall = span == '2x2';
+                                final tileW =
+                                    isWide ? (cellW * 2 + spacing) : cellW;
+                                final tileH = isTall
+                                    ? (baseCellH * 2 + 12)
+                                    : baseCellH;
 
-                    final tile = TactileAppTile(
-                      app: app,
-                      iconSize: effectiveIconSize,
-                      showLabel: cfg.showHomeLabels,
-                      iconShape: cfg.iconShape,
-                      isLocked: isLocked,
-                      isSimulating: isSimulating,
-                      remainingSeconds: reason.remainingSeconds,
-                      onTap: () {
-                        if (isEditMode) {
-                          controller.setEditHomeMode(false);
-                          return;
-                        }
-                        if (isSimulating) {
-                          controller.stopSimulatedSession();
-                        } else {
-                          controller.launchFromLauncher(app);
-                        }
-                      },
-                    );
+                                final reason = controller.getPackageLockReason(
+                                    app.packageNameAndroid);
+                                final isLocked = reason.isLocked;
+                                final isMonitored = controller
+                                    .isPackageMonitored(app.packageNameAndroid);
+                                final isSimulating = isMonitored &&
+                                    controller.activeSimulatedAppId ==
+                                        controller
+                                            .findMonitoredByPackage(
+                                                app.packageNameAndroid)
+                                            ?.id;
 
-                    return _ReorderableLauncherTile(
-                      key: ValueKey('home-${app.packageNameAndroid}'),
-                      packageName: app.packageNameAndroid,
-                      app: app,
-                      iconShape: cfg.iconShape,
-                      iconSize: effectiveIconSize,
-                      isEditMode: isEditMode,
-                      jiggleEven: index.isEven,
-                      onAcceptDrop: (draggedPkg) => controller.reorderHomeApps(
-                          draggedPkg, app.packageNameAndroid),
-                      onLongPressMenu: () => _showAppOptionsSheet(
-                        context,
-                        installed: app,
-                        isMonitored: isMonitored,
-                        isLocked: isLocked,
-                      ),
-                      onRemoveInEdit: () =>
-                          controller.removeFromHomeGrid(app.packageNameAndroid),
-                      child: tile,
-                    );
-                  },
-                ),
+                                final effectiveIconSize = cfg.gridColumns >= 5 &&
+                                        cfg.iconSize == LauncherIconSize.large
+                                    ? 50.0
+                                    : cfg.iconSize.px;
+
+                                void handleTap() {
+                                  if (isEditMode) {
+                                    controller.setEditHomeMode(false);
+                                    return;
+                                  }
+                                  if (isSimulating) {
+                                    controller.stopSimulatedSession();
+                                  } else {
+                                    controller.launchFromLauncher(app);
+                                  }
+                                }
+
+                                final Widget tile = isWide
+                                    ? GestureDetector(
+                                        onTap: handleTap,
+                                        child: LiquidGlassSurface(
+                                          borderRadius: 22,
+                                          enableBlur: false,
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 10),
+                                          baseOpacity: 0.14,
+                                          highlightOpacity: 0.42,
+                                          accentGlowColor: isLocked
+                                              ? AppColors.crimson
+                                              : AppColors.emerald,
+                                          child: isTall
+                                              ? Column(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    AppBadge(
+                                                      appName: app.name,
+                                                      packageName: app
+                                                          .packageNameAndroid,
+                                                      iconBytes: app.iconBytes,
+                                                      isLocked: isLocked,
+                                                      size: effectiveIconSize +
+                                                          10,
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    Text(
+                                                      app.name,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Text(
+                                                      isLocked
+                                                          ? 'Locked'
+                                                          : isMonitored
+                                                              ? 'Guarded'
+                                                              : 'Klotski 2x2',
+                                                      style: TextStyle(
+                                                        color: isLocked
+                                                            ? AppColors.crimson
+                                                            : Colors.white
+                                                                .withValues(
+                                                                    alpha:
+                                                                        0.65),
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                )
+                                              : Row(
+                                                  children: [
+                                                    AppBadge(
+                                                      appName: app.name,
+                                                      packageName: app
+                                                          .packageNameAndroid,
+                                                      iconBytes: app.iconBytes,
+                                                      isLocked: isLocked,
+                                                      size: effectiveIconSize *
+                                                          0.82,
+                                                    ),
+                                                    const SizedBox(width: 10),
+                                                    Expanded(
+                                                      child: Column(
+                                                        mainAxisAlignment:
+                                                            MainAxisAlignment
+                                                                .center,
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          Text(
+                                                            app.name,
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style:
+                                                                const TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                              fontSize: 12.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                          ),
+                                                          Text(
+                                                            isLocked
+                                                                ? 'Locked'
+                                                                : isMonitored
+                                                                    ? 'Guarded'
+                                                                    : '2x1 Tile',
+                                                            style: TextStyle(
+                                                              color: isLocked
+                                                                  ? AppColors
+                                                                      .crimson
+                                                                  : Colors.white
+                                                                      .withValues(
+                                                                          alpha:
+                                                                              0.62),
+                                                              fontSize: 10,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
+                                      )
+                                    : TactileAppTile(
+                                        app: app,
+                                        iconSize: effectiveIconSize,
+                                        showLabel: cfg.showHomeLabels,
+                                        iconShape: cfg.iconShape,
+                                        isLocked: isLocked,
+                                        isSimulating: isSimulating,
+                                        remainingSeconds:
+                                            reason.remainingSeconds,
+                                        onTap: handleTap,
+                                      );
+
+                                return SizedBox(
+                                  width: tileW,
+                                  height: tileH,
+                                  child: _ReorderableLauncherTile(
+                                    key: ValueKey(
+                                        'home-${app.packageNameAndroid}'),
+                                    packageName: app.packageNameAndroid,
+                                    app: app,
+                                    iconShape: cfg.iconShape,
+                                    iconSize: effectiveIconSize,
+                                    isEditMode: isEditMode,
+                                    jiggleEven: index.isEven,
+                                    onAcceptDrop: (draggedPkg) =>
+                                        controller.reorderHomeApps(draggedPkg,
+                                            app.packageNameAndroid),
+                                    onLongPressMenu: () =>
+                                        _showAppOptionsSheet(
+                                      context,
+                                      installed: app,
+                                      isMonitored: isMonitored,
+                                      isLocked: isLocked,
+                                    ),
+                                    onRemoveInEdit: () =>
+                                        controller.removeFromHomeGrid(
+                                            app.packageNameAndroid),
+                                    child: tile,
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      );
+                    },
                   );
                 },
               ),
@@ -706,6 +860,39 @@ class LauncherHomeScreen extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Text(
+                  'Klotski Size',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.72),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                for (final span in const ['1x1', '2x1', '2x2'])
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: ChoiceChip(
+                      label: Text(span),
+                      selected: controller.customization
+                              .klotskiSpanFor(installed.packageNameAndroid) ==
+                          span,
+                      onSelected: (_) {
+                        controller.mutateCustomization((cur) {
+                          final next =
+                              Map<String, String>.from(cur.klotskiSpans);
+                          next[installed.packageNameAndroid] = span;
+                          return cur.copyWith(klotskiSpans: next);
+                        });
+                        Navigator.pop(sheetCtx);
+                      },
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
