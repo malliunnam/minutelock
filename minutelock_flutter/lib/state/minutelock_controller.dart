@@ -230,6 +230,9 @@ class MinuteLockController extends ChangeNotifier {
 
   List<InstalledApp> get homeGridApps {
     final activeDock = _customization.dockPackages;
+    final vaultExcluded = _customization.showWidgetsRow
+        ? resolvedVaultFolderApps.map((a) => a.packageNameAndroid).toSet()
+        : const <String>{};
     final installedByPkg = <String, InstalledApp>{
       for (final i in _installedApps) i.packageNameAndroid: i,
     };
@@ -244,18 +247,20 @@ class MinuteLockController extends ChangeNotifier {
 
     final desired = <InstalledApp>[
       for (final m in _apps.where((a) => a.isSelected))
-        if (!activeDock.contains(m.packageNameAndroid))
+        if (!activeDock.contains(m.packageNameAndroid) &&
+            !vaultExcluded.contains(m.packageNameAndroid))
           ?resolvePkg(m.packageNameAndroid, fallbackName: m.name),
       for (final pkg in _pinnedEssentialPackages)
-        if (!activeDock.contains(pkg)) ?resolvePkg(pkg),
+        if (!activeDock.contains(pkg) && !vaultExcluded.contains(pkg))
+          ?resolvePkg(pkg),
       if (!restrictToInstalled)
         for (final pkg in const [
           'com.whatsapp',
           'com.spotify.music',
-          'com.google.android.keep',
-          'com.google.android.deskclock',
+          'com.android.settings',
         ])
-          if (!activeDock.contains(pkg)) ?resolvePkg(pkg),
+          if (!activeDock.contains(pkg) && !vaultExcluded.contains(pkg))
+            ?resolvePkg(pkg),
     ];
 
     final byPkg = <String, InstalledApp>{

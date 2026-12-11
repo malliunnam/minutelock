@@ -53,41 +53,41 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.78,
-      minChildSize: 0.50,
-      maxChildSize: 0.94,
-      builder: (context, scrollController) {
-        return ListenableBuilder(
-          listenable: widget.controller,
-          builder: (context, _) {
-            final c = widget.controller;
-            final cfg = c.customization;
-            final accent = cfg.accentTheme.color;
+    return FractionallySizedBox(
+      heightFactor: 0.86,
+      alignment: Alignment.bottomCenter,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final c = widget.controller;
+          final cfg = c.customization;
+          final accent = cfg.accentTheme.color;
 
-            return ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(30)),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        const Color(0xFF141B2D).withValues(alpha: 0.90),
-                        const Color(0xFF070A12).withValues(alpha: 0.97),
-                      ],
-                    ),
-                    borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(30)),
-                    border: Border(
-                      top: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.24),
-                      ),
+          return ClipRRect(
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(30)),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      const Color(0xFF141B2D).withValues(alpha: 0.92),
+                      const Color(0xFF070A12).withValues(alpha: 0.98),
+                    ],
+                  ),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(30)),
+                  border: Border(
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.24),
                     ),
                   ),
+                ),
+                child: SafeArea(
+                  top: false,
                   child: Column(
                     children: [
                       const SizedBox(height: 10),
@@ -151,6 +151,25 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
                                   color: accent,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            GestureDetector(
+                              onTap: () => Navigator.of(context).pop(),
+                              child: Tooltip(
+                                message: 'Close',
+                                child: LiquidGlassSurface(
+                                  borderRadius: 999,
+                                  enableBlur: false,
+                                  baseOpacity: 0.14,
+                                  highlightOpacity: 0.36,
+                                  padding: const EdgeInsets.all(7),
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
@@ -224,12 +243,10 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
 
                       Expanded(
                         child: _tab == 3
-                            ? _buildDockTabList(
-                                scrollController, c, cfg, accent)
+                            ? _buildDockTabList(c, cfg, accent)
                             : ListView(
-                                controller: scrollController,
                                 padding:
-                                    const EdgeInsets.fromLTRB(18, 6, 18, 32),
+                                    const EdgeInsets.fromLTRB(18, 6, 18, 44),
                                 children: [
                                   if (_tab == 0) _buildLookTab(c, cfg, accent),
                                   if (_tab == 1) _buildClockTab(c, cfg, accent),
@@ -241,10 +258,10 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
                   ),
                 ),
               ),
-            );
-          },
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -404,16 +421,6 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
                 onChanged: (v) => c.mutateCustomization(
                     (cur) => cur.copyWith(showWidgetsRow: v)),
               ),
-              const SizedBox(height: 8),
-              _ToggleRow(
-                icon: Icons.dock_rounded,
-                title: 'Floating Bottom Dock',
-                subtitle: 'Frosted quick-launch glass dock at bottom',
-                value: cfg.showDockBar,
-                accent: accent,
-                onChanged: (v) => c.mutateCustomization(
-                    (cur) => cur.copyWith(showDockBar: v)),
-              ),
             ],
           ),
         ),
@@ -505,7 +512,7 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
               _ToggleRow(
                 icon: Icons.label_outline_rounded,
                 title: 'Show App Labels on Home',
-                subtitle: 'Hide labels for a ultra-minimal icon canvas',
+                subtitle: 'Hide labels for an ultra-minimal icon canvas',
                 value: cfg.showHomeLabels,
                 accent: accent,
                 onChanged: (v) => c.mutateCustomization(
@@ -543,7 +550,6 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
   }
 
   Widget _buildDockTabList(
-    ScrollController scrollController,
     MinuteLockController c,
     LauncherCustomization cfg,
     Color accent,
@@ -553,23 +559,37 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
     final dockSet = cfg.dockPackages.toSet();
 
     return ListView.builder(
-      controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(18, 6, 18, 32),
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 44),
       itemCount: sortedApps.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: _SectionCard(
-              title: 'CUSTOMIZE DOCK APPS (${dockSet.length}/5 PINNED)',
+              title: 'BOTTOM DOCK (${dockSet.length}/5 PINNED)',
               accent: accent,
-              child: Text(
-                'Tap any app below to pin or remove it from your bottom frosted dock (minimum 2, max 5 apps).',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.68),
-                  fontSize: 12,
-                  height: 1.35,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ToggleRow(
+                    icon: Icons.dock_rounded,
+                    title: 'Show Floating Bottom Dock',
+                    subtitle: 'Toggle frosted dock bar at bottom',
+                    value: cfg.showDockBar,
+                    accent: accent,
+                    onChanged: (v) => c.mutateCustomization(
+                        (cur) => cur.copyWith(showDockBar: v)),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Tap any app below to pin or remove it (2 to 5 apps).',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.72),
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
               ),
             ),
           );
@@ -583,13 +603,13 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: inDock
-                  ? accent.withValues(alpha: 0.14)
-                  : Colors.white.withValues(alpha: 0.05),
+                  ? accent.withValues(alpha: 0.16)
+                  : Colors.white.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: inDock
-                    ? accent.withValues(alpha: 0.55)
-                    : Colors.white.withValues(alpha: 0.10),
+                    ? accent.withValues(alpha: 0.60)
+                    : Colors.white.withValues(alpha: 0.12),
               ),
             ),
             child: Row(
@@ -620,7 +640,9 @@ class _CustomizeLauncherSheetState extends State<_CustomizeLauncherSheet> {
                             ? 'Pinned to Bottom Dock'
                             : 'Tap to add to Dock',
                         style: TextStyle(
-                          color: inDock ? accent : AppColors.textMuted,
+                          color: inDock
+                              ? accent
+                              : Colors.white.withValues(alpha: 0.65),
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
                         ),
@@ -667,6 +689,7 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LiquidGlassSurface(
+      width: double.infinity,
       borderRadius: 24,
       enableBlur: false,
       baseOpacity: 0.09,
@@ -777,11 +800,14 @@ class _SegmentTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
         decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.white.withValues(alpha: 0.06),
+          color: selected
+              ? accent.withValues(alpha: 0.24)
+              : Colors.white.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color:
-                selected ? Colors.white : Colors.white.withValues(alpha: 0.12),
+            color: selected
+                ? accent.withValues(alpha: 0.78)
+                : Colors.white.withValues(alpha: 0.12),
           ),
         ),
         alignment: Alignment.center,
@@ -790,9 +816,9 @@ class _SegmentTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: selected ? Colors.black : Colors.white,
+            color: Colors.white,
             fontSize: 12,
-            fontWeight: FontWeight.w700,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
           ),
         ),
       ),

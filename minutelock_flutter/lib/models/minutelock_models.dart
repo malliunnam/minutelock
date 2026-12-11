@@ -8,9 +8,9 @@ enum DrawerViewMode { grid, library }
 
 enum AppLibraryCategory {
   socialAndVideo('Social & Video'),
-  essentials('Communication & Essentials'),
-  productivity('Productivity & Finance'),
-  mediaAndWeb('Media & Utilities');
+  essentials('Essentials'),
+  productivity('Productivity'),
+  mediaAndWeb('Utilities');
 
   const AppLibraryCategory(this.title);
   final String title;
@@ -32,7 +32,6 @@ enum AppLibraryCategory {
         p.contains('mms') ||
         p.contains('contacts') ||
         p.contains('whatsapp') ||
-        p.contains('camera') ||
         n == 'phone' ||
         n == 'messages') {
       return AppLibraryCategory.essentials;

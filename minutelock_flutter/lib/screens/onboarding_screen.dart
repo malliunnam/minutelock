@@ -305,29 +305,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Expanded(
                 child: Text(
                   _selectedPackages.isEmpty
-                      ? 'Tap apps to limit (Calls & Messages stay always allowed).'
-                      : '${_selectedPackages.length} app${_selectedPackages.length == 1 ? '' : 's'} selected • Calls & SMS always allowed.',
+                      ? 'Pick apps to guard (Calls & SMS safe)'
+                      : '${_selectedPackages.length} selected • Calls & SMS safe',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: _selectedPackages.isEmpty
-                        ? Colors.white.withValues(alpha: 0.65)
+                        ? Colors.white.withValues(alpha: 0.68)
                         : AppColors.emerald,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
-              if (_selectedPackages.isNotEmpty)
+              if (_selectedPackages.isNotEmpty) ...[
+                const SizedBox(width: 8),
                 GestureDetector(
                   onTap: () => setState(() => _selectedPackages.clear()),
-                  child: Text(
-                    'Clear',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.72),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'Clear',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -405,7 +417,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   )
                 : SizedBox(
-                    height: 210,
+                    height: 200,
                     child: GridView.builder(
                       padding: EdgeInsets.zero,
                       gridDelegate:
@@ -549,8 +561,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               preset.$2,
                               style: TextStyle(
                                 color: _dailyLimitMinutes == preset.$1
-                                    ? Colors.black.withValues(alpha: 0.68)
-                                    : AppColors.textMuted,
+                                    ? Colors.black.withValues(alpha: 0.74)
+                                    : Colors.white.withValues(alpha: 0.70),
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -645,87 +657,66 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LiquidGlassSurface(
-            borderRadius: 24,
-            enableBlur: false,
-            baseOpacity: 0.10,
-            highlightOpacity: 0.36,
-            accentGlowColor:
-                grantedCount == 3 ? AppColors.emerald : AppColors.crimson,
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: (grantedCount == 3
+                          ? AppColors.emerald
+                          : AppColors.crimson)
+                      .withValues(alpha: 0.16),
+                  border: Border.all(
                     color: (grantedCount == 3
                             ? AppColors.emerald
                             : AppColors.crimson)
-                        .withValues(alpha: 0.18),
-                    border: Border.all(
-                      color: (grantedCount == 3
-                              ? AppColors.emerald
-                              : AppColors.crimson)
-                          .withValues(alpha: 0.45),
+                        .withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Icon(
+                  Icons.shield_rounded,
+                  size: 22,
+                  color: grantedCount == 3
+                      ? AppColors.emerald
+                      : AppColors.crimson,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Make it unbreakable',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                      ),
                     ),
-                  ),
-                  child: Icon(
-                    Icons.shield_rounded,
-                    size: 24,
-                    color: grantedCount == 3
-                        ? AppColors.emerald
-                        : AppColors.crimson,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Make it unbreakable',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.5,
-                        ),
+                    Text(
+                      isNative
+                          ? '$grantedCount of 3 system shields active'
+                          : 'Web Preview • Enabled 1-tap on Android phones',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.68),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        isNative
-                            ? '$grantedCount of 3 OS shields armed'
-                            : 'Web Preview • 1-tap shields on Android',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            isNative
-                ? 'Enable Android Launcher & Deep Guard so locked apps cannot be bypassed.'
-                : 'Running in Web Preview mode. On Android, these 1-tap permissions enforce OS-level blocking.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.65),
-              fontSize: 13.5,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
           _PermissionCard(
             icon: Icons.home_rounded,
-            title: '1. Default Home Launcher',
-            subtitle: 'Replaces your phone home screen with MinuteLock.',
+            title: 'Default Home Launcher',
+            subtitle: 'Set MinuteLock as your calm Home screen.',
             granted: permissions.isDefaultLauncher,
             isNative: isNative,
             onTap: () => widget.controller
@@ -734,8 +725,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: AppSpacing.sm),
           _PermissionCard(
             icon: Icons.security_rounded,
-            title: '2. Accessibility Deep Guard',
-            subtitle: 'Blocks opening locked apps from notifications or recents.',
+            title: 'Accessibility Deep Guard',
+            subtitle: 'Blocks locked apps from recents & notifications.',
             granted: permissions.accessibilityEnabled,
             isNative: isNative,
             onTap: () => widget.controller
@@ -744,8 +735,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: AppSpacing.sm),
           _PermissionCard(
             icon: Icons.bar_chart_rounded,
-            title: '3. Usage Access',
-            subtitle: 'Tracks foreground app minutes accurately.',
+            title: 'Usage Access',
+            subtitle: 'Measures real screen time accurately.',
             granted: permissions.usageAccessGranted,
             isNative: isNative,
             onTap: () => widget.controller
@@ -856,7 +847,17 @@ class _PermissionCard extends StatelessWidget {
             : 'Preview';
     return InkWell(
       borderRadius: BorderRadius.circular(22),
-      onTap: isNative ? onTap : null,
+      onTap: isNative
+          ? onTap
+          : () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                      'This system permission is enabled on Android devices.'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            },
       child: LiquidGlassSurface(
         borderRadius: 22,
         enableBlur: false,

@@ -98,7 +98,7 @@ abstract final class DefaultState {
           isSystemEssential: true,
         ),
         InstalledApp(
-          name: 'Google Pay (UPI)',
+          name: 'Google Pay',
           packageNameAndroid: 'com.google.android.apps.nbu.paisa.user',
           isSystemEssential: true,
         ),

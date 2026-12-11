@@ -281,13 +281,13 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                               ),
                             ),
                             Text(
-                              isAudio ? 'Playing • Tap track' : 'Soundscape',
+                              isAudio ? 'Playing • Tap' : 'Tap to play',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: isAudio
                                     ? AppColors.emerald
-                                    : Colors.white.withValues(alpha: 0.58),
+                                    : Colors.white.withValues(alpha: 0.72),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -314,7 +314,7 @@ class _AtomicWidgetsRowState extends State<AtomicWidgetsRow>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.65),
+                                color: Colors.white.withValues(alpha: 0.76),
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w600,
                               ),

@@ -165,19 +165,20 @@ class LauncherHomeScreen extends StatelessWidget {
                           ),
                         )
                       else if (onOpenControlCenter != null)
-                        LiquidGlassSurface(
-                          borderRadius: 999,
-                          enableBlur: false,
-                          baseOpacity:
-                              (0.10 * cfg.glassIntensity).clamp(0.05, 0.22),
-                          highlightOpacity: 0.36,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              GestureDetector(
-                                onTap: onOpenControlCenter,
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            GestureDetector(
+                              onTap: onOpenControlCenter,
+                              child: LiquidGlassSurface(
+                                borderRadius: 999,
+                                enableBlur: false,
+                                baseOpacity: (0.11 * cfg.glassIntensity)
+                                    .clamp(0.06, 0.22),
+                                highlightOpacity: 0.36,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 5),
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -188,52 +189,67 @@ class LauncherHomeScreen extends StatelessWidget {
                                       'Control',
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 11,
+                                        fontSize: 10.5,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              Container(
-                                width: 1,
-                                height: 12,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 7),
-                                color: Colors.white.withValues(alpha: 0.20),
-                              ),
-                              GestureDetector(
-                                onTap: onOpenWallpaperPicker,
-                                child: Tooltip(
-                                  message: 'Customize Launcher',
-                                  child: Icon(
-                                    Icons.palette_outlined,
-                                    size: 13,
-                                    color: accent,
+                            ),
+                            GestureDetector(
+                              onTap: onOpenWallpaperPicker,
+                              child: Tooltip(
+                                message: 'Customize Launcher',
+                                child: LiquidGlassSurface(
+                                  borderRadius: 999,
+                                  enableBlur: false,
+                                  baseOpacity: (0.11 * cfg.glassIntensity)
+                                      .clamp(0.06, 0.22),
+                                  highlightOpacity: 0.36,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 9, vertical: 5),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.palette_outlined,
+                                          size: 11.5, color: accent),
+                                      const SizedBox(width: 4),
+                                      const Text(
+                                        'Theme',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                              Container(
-                                width: 1,
-                                height: 12,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 7),
-                                color: Colors.white.withValues(alpha: 0.20),
+                            ),
+                            GestureDetector(
+                              onTap: () => showLauncherGuideSheet(
+                                context,
+                                onOpenShelf: () =>
+                                    onJumpHorizontalPage?.call(0),
+                                onOpenLibrary: () =>
+                                    onJumpHorizontalPage?.call(2),
+                                onOpenDrawer: onOpenDrawer,
+                                onOpenControlCenter: onOpenControlCenter!,
+                                onOpenZenStudio: onOpenZenStudio ??
+                                    () => controller.startZenMode(25),
+                                onStartRearrange: () =>
+                                    controller.setEditHomeMode(true),
                               ),
-                              GestureDetector(
-                                onTap: () => showLauncherGuideSheet(
-                                  context,
-                                  onOpenShelf: () =>
-                                      onJumpHorizontalPage?.call(0),
-                                  onOpenLibrary: () =>
-                                      onJumpHorizontalPage?.call(2),
-                                  onOpenDrawer: onOpenDrawer,
-                                  onOpenControlCenter: onOpenControlCenter!,
-                                  onOpenZenStudio: onOpenZenStudio ??
-                                      () => controller.startZenMode(25),
-                                  onStartRearrange: () =>
-                                      controller.setEditHomeMode(true),
-                                ),
+                              child: LiquidGlassSurface(
+                                borderRadius: 999,
+                                enableBlur: false,
+                                baseOpacity: (0.11 * cfg.glassIntensity)
+                                    .clamp(0.06, 0.22),
+                                highlightOpacity: 0.36,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 5),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -244,15 +260,15 @@ class LauncherHomeScreen extends StatelessWidget {
                                       'Guide',
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 11,
+                                        fontSize: 10.5,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                     ],
                   ),

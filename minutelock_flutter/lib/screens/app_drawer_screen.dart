@@ -11,7 +11,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/lock_duration_sheet.dart';
 import '../widgets/tactile_app_tile.dart';
 
-enum _DrawerFilter { all, locked }
+enum _DrawerFilter { all, guarded, locked }
 
 /// Full-page iOS App Library screen shown when swiping left from Home (Page 2).
 class IosAppLibraryPage extends StatelessWidget {
@@ -124,6 +124,45 @@ class IosAppLibraryPage extends StatelessWidget {
               apps: allApps,
             ),
           ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              GestureDetector(
+                onTap: onBackHome,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.42),
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: onBackHome,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.42),
+                  ),
+                ),
+              ),
+              Container(
+                width: 18,
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: Colors.white.withValues(alpha: 0.92),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -211,6 +250,9 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
           !app.name.toLowerCase().contains(_query.toLowerCase())) {
         return false;
       }
+      if (_filter == _DrawerFilter.guarded) {
+        return controller.isPackageMonitored(app.packageNameAndroid);
+      }
       if (_filter == _DrawerFilter.locked) {
         return controller.getPackageLockReason(app.packageNameAndroid).isLocked;
       }
@@ -265,6 +307,7 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                 Expanded(
                   child: TextField(
                     controller: _searchController,
+                    onTapOutside: (_) {},
                     onChanged: (val) => setState(() => _query = val.trim()),
                     style: const TextStyle(
                       color: AppColors.textPrimary,
@@ -324,62 +367,83 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
           // iOS App Library vs Grid Switch + All/Locked Filter
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.sm),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                LiquidGlassSurface(
-                  borderRadius: 999,
-                  enableBlur: false,
-                  baseOpacity: 0.08,
-                  highlightOpacity: 0.32,
-                  padding: const EdgeInsets.all(3),
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _ModePill(
-                        label: 'Grid',
-                        selected:
-                            controller.drawerViewMode == DrawerViewMode.grid,
-                        onTap: () =>
-                            controller.setDrawerViewMode(DrawerViewMode.grid),
-                      ),
-                      const SizedBox(width: 4),
-                      _ModePill(
-                        label: 'Library',
-                        selected:
-                            controller.drawerViewMode == DrawerViewMode.library,
-                        onTap: () =>
-                            controller.setDrawerViewMode(DrawerViewMode.library),
-                      ),
-                    ],
-                  ),
-                ),
-                LiquidGlassSurface(
-                  borderRadius: 999,
-                  enableBlur: false,
-                  baseOpacity: 0.08,
-                  highlightOpacity: 0.32,
-                  padding: const EdgeInsets.all(3),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final entry in const [
-                        (_DrawerFilter.all, 'All'),
-                        (_DrawerFilter.locked, 'Locked'),
-                      ])
-                        Padding(
-                          padding: EdgeInsets.only(
-                              left: entry.$1 == _DrawerFilter.locked ? 4 : 0),
-                          child: _ModePill(
-                            label: entry.$2,
-                            selected: _filter == entry.$1,
-                            onTap: () => setState(() => _filter = entry.$1),
-                          ),
+                      LiquidGlassSurface(
+                        borderRadius: 999,
+                        enableBlur: false,
+                        baseOpacity: 0.08,
+                        highlightOpacity: 0.32,
+                        padding: const EdgeInsets.all(3),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _ModePill(
+                              label: 'Grid',
+                              selected: controller.drawerViewMode ==
+                                  DrawerViewMode.grid,
+                              onTap: () {
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                controller
+                                    .setDrawerViewMode(DrawerViewMode.grid);
+                              },
+                            ),
+                            const SizedBox(width: 3),
+                            _ModePill(
+                              label: 'Library',
+                              selected: controller.drawerViewMode ==
+                                  DrawerViewMode.library,
+                              onTap: () {
+                                FocusManager.instance.primaryFocus?.unfocus();
+                                controller
+                                    .setDrawerViewMode(DrawerViewMode.library);
+                              },
+                            ),
+                          ],
                         ),
+                      ),
+                      const SizedBox(width: 8),
+                      LiquidGlassSurface(
+                        borderRadius: 999,
+                        enableBlur: false,
+                        baseOpacity: 0.08,
+                        highlightOpacity: 0.32,
+                        padding: const EdgeInsets.all(3),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final entry in const [
+                              (_DrawerFilter.all, 'All'),
+                              (_DrawerFilter.guarded, 'Guarded'),
+                              (_DrawerFilter.locked, 'Locked'),
+                            ])
+                              Padding(
+                                padding: EdgeInsets.only(
+                                    left:
+                                        entry.$1 == _DrawerFilter.all ? 0 : 3),
+                                child: _ModePill(
+                                  label: entry.$2,
+                                  selected: _filter == entry.$1,
+                                  onTap: () {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                    setState(() => _filter = entry.$1);
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
 
@@ -389,9 +453,15 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
             child: filtered.isEmpty
                 ? Center(
                     child: Text(
-                      'No matching apps.',
+                      _filter == _DrawerFilter.locked
+                          ? 'No apps locked yet.\nLong-press any app to Lock Strictly.'
+                          : _filter == _DrawerFilter.guarded
+                              ? 'No guarded apps selected.'
+                              : 'No matching apps.',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.45),
+                        color: Colors.white.withValues(alpha: 0.58),
+                        height: 1.4,
                       ),
                     ),
                   )
@@ -451,8 +521,9 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                                   },
                                 ),
                               ),
-                              // Smooth Right-Edge A-Z Fast Scroller (Tap & Drag Scrub)
-                              if (availableLetters.length > 2)
+                              // Smooth Right-Edge A-Z Fast Scroller (large app lists)
+                              if (filtered.length > 20 &&
+                                  availableLetters.length > 2)
                                 SizedBox(
                                   width: 26,
                                   child: LayoutBuilder(
@@ -579,8 +650,12 @@ class IosAppLibraryGrid extends StatelessWidget {
       itemBuilder: (context, index) {
         final entry = categories[index];
         final list = entry.value;
-        final largeApps = list.take(3).toList();
-        final overflowApps = list.skip(3).take(4).toList();
+        final showMiniCluster = list.length > 4;
+        final largeApps =
+            showMiniCluster ? list.take(3).toList() : list.take(4).toList();
+        final overflowApps = showMiniCluster
+            ? list.skip(3).take(4).toList()
+            : const <InstalledApp>[];
         final accent = _categoryAccent(entry.key);
 
         return GestureDetector(
@@ -613,32 +688,34 @@ class IosAppLibraryGrid extends StatelessWidget {
                           app: app,
                         ),
                       if (overflowApps.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.10),
+                        IgnorePointer(
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.10),
+                              ),
                             ),
-                          ),
-                          child: GridView.count(
-                            physics: const NeverScrollableScrollPhysics(),
-                            padding: EdgeInsets.zero,
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 3,
-                            crossAxisSpacing: 3,
-                            children: [
-                              for (final app in overflowApps)
-                                AppBadge(
-                                  appName: app.name,
-                                  packageName: app.packageNameAndroid,
-                                  iconBytes: app.iconBytes,
-                                  size: 16,
-                                  iconShape:
-                                      controller.customization.iconShape,
-                                ),
-                            ],
+                            child: GridView.count(
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: EdgeInsets.zero,
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 3,
+                              crossAxisSpacing: 3,
+                              children: [
+                                for (final app in overflowApps)
+                                  AppBadge(
+                                    appName: app.name,
+                                    packageName: app.packageNameAndroid,
+                                    iconBytes: app.iconBytes,
+                                    size: 16,
+                                    iconShape:
+                                        controller.customization.iconShape,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                     ],

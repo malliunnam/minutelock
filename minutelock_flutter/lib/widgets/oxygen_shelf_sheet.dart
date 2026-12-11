@@ -416,7 +416,7 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                         const Text(
                           'TIME RECLAIMED',
                           style: TextStyle(
-                            color: AppColors.textMuted,
+                            color: Color(0xCCFFFFFF),
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.2,
@@ -427,16 +427,17 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                           '4h 15m',
                           style: TextStyle(
                             color: AppColors.emerald,
-                            fontSize: 26,
+                            fontSize: 25,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.5,
                           ),
                         ),
                         Text(
-                          '${c.streakDays}d streak • ${c.focusCheckIns} focus blocks',
+                          '${c.streakDays}d streak • ${c.focusCheckIns} blocks',
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.74),
                             fontSize: 11.5,
                           ),
                         ),
@@ -444,13 +445,13 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  ElevatedButton.icon(
+                  ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.emerald,
                       foregroundColor: Colors.black,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
+                          horizontal: 13, vertical: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(999),
                       ),
@@ -459,11 +460,10 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                       widget.onClose();
                       c.startZenMode(25);
                     },
-                    icon: const Icon(Icons.spa_outlined, size: 15),
-                    label: const Text(
+                    child: const Text(
                       'Zen 25m',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 12),
                     ),
                   ),
                 ],
@@ -517,7 +517,7 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Ambient Soundscape • ${c.ambientTrack}',
+                          'Focus Audio • ${c.ambientTrack}',
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
@@ -528,37 +528,15 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                         const SizedBox(height: 2),
                         Text(
                           isAudio
-                              ? 'Playing calm focus audio'
-                              : 'Tap play or choose sound profile',
+                              ? 'Playing calm sound'
+                              : 'Select a sound below',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.62),
+                            color: Colors.white.withValues(alpha: 0.72),
                             fontSize: 12,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: c.cycleAmbientTrack,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 11, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.18),
-                        ),
-                      ),
-                      child: const Text(
-                        'Switch',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                     ),
                   ),
                 ],
@@ -579,24 +557,24 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
+                              horizontal: 11, vertical: 5),
                           decoration: BoxDecoration(
                             color: c.ambientTrack == track
-                                ? AppColors.emerald.withValues(alpha: 0.22)
-                                : Colors.white.withValues(alpha: 0.06),
+                                ? AppColors.emerald.withValues(alpha: 0.30)
+                                : Colors.white.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
                               color: c.ambientTrack == track
-                                  ? AppColors.emerald.withValues(alpha: 0.60)
-                                  : Colors.white.withValues(alpha: 0.12),
+                                  ? AppColors.emerald
+                                  : Colors.white.withValues(alpha: 0.16),
                             ),
                           ),
                           child: Text(
                             track,
                             style: TextStyle(
                               color: c.ambientTrack == track
-                                  ? AppColors.emerald
-                                  : AppColors.textSecondary,
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.72),
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -640,7 +618,7 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
                       const Text(
                         'SHELF QUICK NOTE',
                         style: TextStyle(
-                          color: AppColors.textMuted,
+                          color: Color(0xCCFFFFFF),
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.2,
@@ -693,6 +671,47 @@ class _OxygenShelfBodyState extends State<OxygenShelfBody> {
             ],
           ),
         ),
+        if (widget.showHomeBackChevron) ...[
+          const SizedBox(height: 18),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 18,
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: Colors.white.withValues(alpha: 0.92),
+                ),
+              ),
+              GestureDetector(
+                onTap: widget.onClose,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.42),
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: widget.onClose,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.42),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -721,7 +740,7 @@ class _ShelfActionTile extends StatelessWidget {
         baseOpacity: 0.09,
         highlightOpacity: 0.34,
         accentGlowColor: accent,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -741,7 +760,7 @@ class _ShelfActionTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 10.5,
+                fontSize: 10,
                 fontWeight: FontWeight.w600,
               ),
             ),
