@@ -38,6 +38,7 @@ class MinuteLockController extends ChangeNotifier {
   Map<String, String> _systemRolePackages = {};
   final Set<String> _pinnedEssentialPackages =
       Set<String>.from(DefaultState.defaultPinnedEssentialPackages);
+  final Set<String> _hiddenFromHomePackages = {};
   final List<String> _homeGridOrder = [];
   bool _isEditHomeMode = false;
   final List<BudgetGroup> _groups =
@@ -248,7 +249,8 @@ class MinuteLockController extends ChangeNotifier {
     final desired = <InstalledApp>[
       for (final m in _apps.where((a) => a.isSelected))
         if (!activeDock.contains(m.packageNameAndroid) &&
-            !vaultExcluded.contains(m.packageNameAndroid))
+            !vaultExcluded.contains(m.packageNameAndroid) &&
+            !_hiddenFromHomePackages.contains(m.packageNameAndroid))
           ?resolvePkg(m.packageNameAndroid, fallbackName: m.name),
       for (final pkg in _pinnedEssentialPackages)
         if (!activeDock.contains(pkg) && !vaultExcluded.contains(pkg))
@@ -259,7 +261,9 @@ class MinuteLockController extends ChangeNotifier {
           'com.spotify.music',
           'com.android.settings',
         ])
-          if (!activeDock.contains(pkg) && !vaultExcluded.contains(pkg))
+          if (!activeDock.contains(pkg) &&
+              !vaultExcluded.contains(pkg) &&
+              !_hiddenFromHomePackages.contains(pkg))
             ?resolvePkg(pkg),
     ];
 
@@ -404,6 +408,27 @@ class MinuteLockController extends ChangeNotifier {
     if (fromIdx == -1 || toIdx == -1) return;
     final moved = _homeGridOrder.removeAt(fromIdx);
     _homeGridOrder.insert(toIdx, moved);
+    _syncRules();
+    notifyListeners();
+  }
+
+  void reorderDockApps(String draggedPkg, String targetPkg) {
+    if (draggedPkg == targetPkg) return;
+    final current = List<String>.from(
+        resolvedDockApps.map((a) => a.packageNameAndroid));
+    final fromIdx = current.indexOf(draggedPkg);
+    final toIdx = current.indexOf(targetPkg);
+    if (fromIdx == -1 || toIdx == -1) return;
+    final moved = current.removeAt(fromIdx);
+    current.insert(toIdx, moved);
+    _customization = _customization.copyWith(dockPackages: current);
+    _syncRules();
+    notifyListeners();
+  }
+
+  void removeFromHomeGrid(String packageName) {
+    _pinnedEssentialPackages.remove(packageName);
+    _hiddenFromHomePackages.add(packageName);
     _syncRules();
     notifyListeners();
   }
@@ -571,8 +596,10 @@ class MinuteLockController extends ChangeNotifier {
   void toggleEssentialPin(String packageName) {
     if (_pinnedEssentialPackages.contains(packageName)) {
       _pinnedEssentialPackages.remove(packageName);
+      _hiddenFromHomePackages.add(packageName);
     } else {
       _pinnedEssentialPackages.add(packageName);
+      _hiddenFromHomePackages.remove(packageName);
     }
     _syncRules();
     notifyListeners();

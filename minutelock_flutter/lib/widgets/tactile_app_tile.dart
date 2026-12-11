@@ -9,7 +9,7 @@ class TactileAppTile extends StatefulWidget {
     super.key,
     required this.app,
     required this.onTap,
-    required this.onLongPress,
+    this.onLongPress,
     this.isLocked = false,
     this.isSimulating = false,
     this.remainingSeconds = 0,
@@ -20,7 +20,7 @@ class TactileAppTile extends StatefulWidget {
 
   final InstalledApp app;
   final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final VoidCallback? onLongPress;
   final bool isLocked;
   final bool isSimulating;
   final int remainingSeconds;
@@ -106,10 +106,12 @@ class _TactileAppTileState extends State<TactileAppTile> {
         onTapUp: (_) => setState(() => _pressed = false),
         onTapCancel: () => setState(() => _pressed = false),
         onTap: widget.onTap,
-        onLongPress: () {
-          setState(() => _pressed = false);
-          widget.onLongPress();
-        },
+        onLongPress: widget.onLongPress == null
+            ? null
+            : () {
+                setState(() => _pressed = false);
+                widget.onLongPress?.call();
+              },
         child: tile,
       ),
     );

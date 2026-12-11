@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/minutelock_models.dart';
@@ -394,83 +396,27 @@ class LauncherHomeScreen extends StatelessWidget {
                           controller.launchFromLauncher(app);
                         }
                       },
-                      onLongPress: () => _showAppOptionsSheet(
+                    );
+
+                    return _ReorderableLauncherTile(
+                      key: ValueKey('home-${app.packageNameAndroid}'),
+                      packageName: app.packageNameAndroid,
+                      app: app,
+                      iconShape: cfg.iconShape,
+                      iconSize: effectiveIconSize,
+                      isEditMode: isEditMode,
+                      jiggleEven: index.isEven,
+                      onAcceptDrop: (draggedPkg) => controller.reorderHomeApps(
+                          draggedPkg, app.packageNameAndroid),
+                      onLongPressMenu: () => _showAppOptionsSheet(
                         context,
                         installed: app,
                         isMonitored: isMonitored,
                         isLocked: isLocked,
                       ),
-                    );
-
-                    return DragTarget<String>(
-                      onWillAcceptWithDetails: (details) =>
-                          details.data != app.packageNameAndroid,
-                      onAcceptWithDetails: (details) =>
-                          controller.reorderHomeApps(
-                              details.data, app.packageNameAndroid),
-                      builder: (ctx, candidateData, _) {
-                        final isHoverTarget = candidateData.isNotEmpty;
-                        final framedTile = AnimatedScale(
-                          scale: isHoverTarget ? 1.08 : 1.0,
-                          duration: const Duration(milliseconds: 120),
-                          child: tile,
-                        );
-                        if (!isEditMode) {
-                          return framedTile;
-                        }
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          alignment: Alignment.center,
-                          children: [
-                            Draggable<String>(
-                              data: app.packageNameAndroid,
-                              feedback: Material(
-                                color: Colors.transparent,
-                                child: Transform.scale(
-                                  scale: 1.12,
-                                  child: AppBadge(
-                                    appName: app.name,
-                                    packageName: app.packageNameAndroid,
-                                    iconBytes: app.iconBytes,
-                                    size: 56,
-                                    iconShape: cfg.iconShape,
-                                  ),
-                                ),
-                              ),
-                              childWhenDragging: Opacity(
-                                opacity: 0.25,
-                                child: framedTile,
-                              ),
-                              child: AnimatedRotation(
-                                turns: index.isEven ? -0.012 : 0.012,
-                                duration: const Duration(milliseconds: 180),
-                                child: framedTile,
-                              ),
-                            ),
-                            if (!isMonitored &&
-                                controller.isPackageEssential(
-                                    app.packageNameAndroid))
-                              Positioned(
-                                top: -2,
-                                right: 6,
-                                child: GestureDetector(
-                                  onTap: () => controller.toggleEssentialPin(
-                                      app.packageNameAndroid),
-                                  child: Container(
-                                    width: 18,
-                                    height: 18,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.9),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(Icons.remove_rounded,
-                                        size: 13, color: Colors.black),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
+                      onRemoveInEdit: () =>
+                          controller.removeFromHomeGrid(app.packageNameAndroid),
+                      child: tile,
                     );
                   },
                 ),
@@ -584,24 +530,43 @@ class LauncherHomeScreen extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    for (final app in dockApps)
-                      TactileAppTile(
-                        app: app,
-                        iconSize: dockApps.length >= 5 ? 42 : 48,
-                        showLabel: false,
+                    for (var i = 0; i < dockApps.length; i++)
+                      _ReorderableLauncherTile(
+                        key: ValueKey('dock-${dockApps[i].packageNameAndroid}'),
+                        packageName: dockApps[i].packageNameAndroid,
+                        app: dockApps[i],
                         iconShape: cfg.iconShape,
-                        isLocked: controller
-                            .getPackageLockReason(app.packageNameAndroid)
-                            .isLocked,
-                        onTap: () => controller.launchFromLauncher(app),
-                        onLongPress: () => _showAppOptionsSheet(
+                        iconSize: dockApps.length >= 5 ? 42 : 48,
+                        isEditMode: isEditMode,
+                        jiggleEven: i.isEven,
+                        onAcceptDrop: (draggedPkg) => controller.reorderDockApps(
+                            draggedPkg, dockApps[i].packageNameAndroid),
+                        onLongPressMenu: () => _showAppOptionsSheet(
                           context,
-                          installed: app,
+                          installed: dockApps[i],
                           isMonitored: controller
-                              .isPackageMonitored(app.packageNameAndroid),
+                              .isPackageMonitored(dockApps[i].packageNameAndroid),
                           isLocked: controller
-                              .getPackageLockReason(app.packageNameAndroid)
+                              .getPackageLockReason(
+                                  dockApps[i].packageNameAndroid)
                               .isLocked,
+                        ),
+                        child: TactileAppTile(
+                          app: dockApps[i],
+                          iconSize: dockApps.length >= 5 ? 42 : 48,
+                          showLabel: false,
+                          iconShape: cfg.iconShape,
+                          isLocked: controller
+                              .getPackageLockReason(
+                                  dockApps[i].packageNameAndroid)
+                              .isLocked,
+                          onTap: () {
+                            if (isEditMode) {
+                              controller.setEditHomeMode(false);
+                              return;
+                            }
+                            controller.launchFromLauncher(dockApps[i]);
+                          },
                         ),
                       ),
                   ],
@@ -900,6 +865,154 @@ class _HeroOsClock extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Supports both anytime Hold-to-Drag reordering and 0ms Edit Mode dragging.
+class _ReorderableLauncherTile extends StatefulWidget {
+  const _ReorderableLauncherTile({
+    super.key,
+    required this.packageName,
+    required this.app,
+    required this.iconShape,
+    required this.iconSize,
+    required this.isEditMode,
+    required this.jiggleEven,
+    required this.onAcceptDrop,
+    required this.onLongPressMenu,
+    required this.child,
+    this.onRemoveInEdit,
+  });
+
+  final String packageName;
+  final InstalledApp app;
+  final LauncherIconShape iconShape;
+  final double iconSize;
+  final bool isEditMode;
+  final bool jiggleEven;
+  final ValueChanged<String> onAcceptDrop;
+  final VoidCallback onLongPressMenu;
+  final VoidCallback? onRemoveInEdit;
+  final Widget child;
+
+  @override
+  State<_ReorderableLauncherTile> createState() =>
+      _ReorderableLauncherTileState();
+}
+
+class _ReorderableLauncherTileState extends State<_ReorderableLauncherTile> {
+  Offset? _downPos;
+  double _maxDragDelta = 0.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final feedbackWidget = Material(
+      color: Colors.transparent,
+      child: Transform.translate(
+        offset: Offset(-widget.iconSize / 2, -widget.iconSize / 2),
+        child: Transform.scale(
+          scale: 1.15,
+          child: AppBadge(
+            appName: widget.app.name,
+            packageName: widget.app.packageNameAndroid,
+            iconBytes: widget.app.iconBytes,
+            size: widget.iconSize,
+            iconShape: widget.iconShape,
+          ),
+        ),
+      ),
+    );
+
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (details) => details.data != widget.packageName,
+      onAcceptWithDetails: (details) => widget.onAcceptDrop(details.data),
+      builder: (ctx, candidateData, _) {
+        final isHoverTarget = candidateData.isNotEmpty;
+        final framed = AnimatedScale(
+          scale: isHoverTarget ? 1.12 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          child: DecoratedBox(
+            decoration: isHoverTarget
+                ? BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.emerald.withValues(alpha: 0.75),
+                      width: 1.5,
+                    ),
+                  )
+                : const BoxDecoration(),
+            child: widget.child,
+          ),
+        );
+
+        final draggableChild = widget.isEditMode
+            ? Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Draggable<String>(
+                    data: widget.packageName,
+                    dragAnchorStrategy: pointerDragAnchorStrategy,
+                    feedback: feedbackWidget,
+                    childWhenDragging: Opacity(opacity: 0.25, child: framed),
+                    child: AnimatedRotation(
+                      turns: widget.jiggleEven ? -0.012 : 0.012,
+                      duration: const Duration(milliseconds: 180),
+                      child: framed,
+                    ),
+                  ),
+                  if (widget.onRemoveInEdit != null)
+                    Positioned(
+                      top: -2,
+                      right: 6,
+                      child: GestureDetector(
+                        onTap: widget.onRemoveInEdit,
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.remove_rounded,
+                              size: 13, color: Colors.black),
+                        ),
+                      ),
+                    ),
+                ],
+              )
+            : Listener(
+                onPointerDown: (e) {
+                  _downPos = e.position;
+                  _maxDragDelta = 0.0;
+                },
+                child: LongPressDraggable<String>(
+                  data: widget.packageName,
+                  delay: const Duration(milliseconds: 240),
+                  dragAnchorStrategy: pointerDragAnchorStrategy,
+                  onDragStarted: () => _maxDragDelta = 0.0,
+                  onDragUpdate: (details) {
+                    if (_downPos != null) {
+                      _maxDragDelta = math.max(
+                        _maxDragDelta,
+                        (details.globalPosition - _downPos!).distance,
+                      );
+                    }
+                  },
+                  onDragEnd: (details) {
+                    if (!details.wasAccepted && _maxDragDelta < 14.0) {
+                      widget.onLongPressMenu();
+                    }
+                  },
+                  feedback: feedbackWidget,
+                  childWhenDragging: Opacity(opacity: 0.25, child: framed),
+                  child: framed,
+                ),
+              );
+
+        return draggableChild;
+      },
     );
   }
 }

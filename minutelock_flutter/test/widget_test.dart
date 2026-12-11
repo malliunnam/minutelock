@@ -301,12 +301,24 @@ void main() {
       await tester.tap(find.text('Go Back (App Stays Locked)'));
       await tester.pumpAndSettle();
 
-      // Verify Home icons can be freely reordered (no longer stuck)
+      // Return to Home screen from App Drawer and verify real drag-and-drop!
+      await tester.tap(find.byTooltip('Back to Home'));
+      await tester.pumpAndSettle();
+
       final initialHome = controller.homeGridApps;
       expect(initialHome.length, greaterThanOrEqualTo(2));
       final firstPkg = initialHome[0].packageNameAndroid;
       final secondPkg = initialHome[1].packageNameAndroid;
-      controller.reorderHomeApps(firstPkg, secondPkg);
+      final startCenter =
+          tester.getCenter(find.byKey(ValueKey('home-$firstPkg')));
+      final endCenter =
+          tester.getCenter(find.byKey(ValueKey('home-$secondPkg')));
+      final drag = await tester.startGesture(startCenter);
+      await tester.pump(const Duration(milliseconds: 300));
+      await drag.moveTo(endCenter);
+      await tester.pump();
+      await drag.up();
+      await tester.pumpAndSettle();
       expect(controller.homeGridApps[1].packageNameAndroid, firstPkg);
 
       // Trigger Zen Space Overlay
