@@ -648,9 +648,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _buildPermissionsStep() {
     final permissions = widget.controller.permissions;
     final isNative = permissions.isNativeBridgeAvailable;
-    final grantedCount = (permissions.isDefaultLauncher ? 1 : 0) +
-        (permissions.accessibilityEnabled ? 1 : 0) +
-        (permissions.usageAccessGranted ? 1 : 0);
+    final isIos = permissions.platform == 'ios';
+    final grantedCount = isIos
+        ? (permissions.screenTimeAuthorized ? 1 : 0)
+        : (permissions.isDefaultLauncher ? 1 : 0) +
+            (permissions.accessibilityEnabled ? 1 : 0) +
+            (permissions.usageAccessGranted ? 1 : 0);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
@@ -664,12 +667,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: (grantedCount == 3
+                  color: ((isIos ? grantedCount == 1 : grantedCount == 3)
                           ? AppColors.emerald
                           : AppColors.crimson)
                       .withValues(alpha: 0.16),
                   border: Border.all(
-                    color: (grantedCount == 3
+                    color: ((isIos ? grantedCount == 1 : grantedCount == 3)
                             ? AppColors.emerald
                             : AppColors.crimson)
                         .withValues(alpha: 0.45),
@@ -678,7 +681,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Icon(
                   Icons.shield_rounded,
                   size: 22,
-                  color: grantedCount == 3
+                  color: (isIos ? grantedCount == 1 : grantedCount == 3)
                       ? AppColors.emerald
                       : AppColors.crimson,
                 ),
@@ -699,8 +702,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                     Text(
                       isNative
-                          ? '$grantedCount of 3 system shields active'
-                          : 'Web Preview • Enabled 1-tap on Android phones',
+                          ? (isIos
+                              ? (permissions.screenTimeAuthorized
+                                  ? 'iOS Screen Time shield active'
+                                  : 'Authorize Screen Time & pick apps')
+                              : '$grantedCount of 3 system shields active')
+                          : 'Web Preview • Enabled 1-tap on phones',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.68),
                         fontSize: 12.5,
@@ -713,35 +720,57 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          _PermissionCard(
-            icon: Icons.home_rounded,
-            title: 'Default Home Launcher',
-            subtitle: 'Set MinuteLock as your calm Home screen.',
-            granted: permissions.isDefaultLauncher,
-            isNative: isNative,
-            onTap: () => widget.controller
-                .requestNativePermission(BlockerPermissionKind.launcher),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _PermissionCard(
-            icon: Icons.security_rounded,
-            title: 'Accessibility Deep Guard',
-            subtitle: 'Blocks locked apps from recents & notifications.',
-            granted: permissions.accessibilityEnabled,
-            isNative: isNative,
-            onTap: () => widget.controller
-                .requestNativePermission(BlockerPermissionKind.accessibility),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _PermissionCard(
-            icon: Icons.bar_chart_rounded,
-            title: 'Usage Access',
-            subtitle: 'Measures real screen time accurately.',
-            granted: permissions.usageAccessGranted,
-            isNative: isNative,
-            onTap: () => widget.controller
-                .requestNativePermission(BlockerPermissionKind.usage),
-          ),
+          if (isIos) ...[
+            _PermissionCard(
+              icon: Icons.apple_rounded,
+              title: 'iOS Screen Time Access',
+              subtitle:
+                  'Enables native FamilyControls & ManagedSettings shields.',
+              granted: permissions.screenTimeAuthorized,
+              isNative: isNative,
+              onTap: () => widget.controller
+                  .requestNativePermission(BlockerPermissionKind.screentime),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _PermissionCard(
+              icon: Icons.apps_rounded,
+              title: 'Select iOS Apps to Shield',
+              subtitle: 'Choose exact apps in Apple FamilyActivityPicker.',
+              granted: permissions.screenTimeAuthorized,
+              isNative: isNative,
+              onTap: widget.controller.openIosFamilyActivityPicker,
+            ),
+          ] else ...[
+            _PermissionCard(
+              icon: Icons.home_rounded,
+              title: 'Default Home Launcher',
+              subtitle: 'Set MinuteLock as your calm Home screen.',
+              granted: permissions.isDefaultLauncher,
+              isNative: isNative,
+              onTap: () => widget.controller
+                  .requestNativePermission(BlockerPermissionKind.launcher),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _PermissionCard(
+              icon: Icons.security_rounded,
+              title: 'Accessibility Deep Guard',
+              subtitle: 'Blocks locked apps from recents & notifications.',
+              granted: permissions.accessibilityEnabled,
+              isNative: isNative,
+              onTap: () => widget.controller
+                  .requestNativePermission(BlockerPermissionKind.accessibility),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _PermissionCard(
+              icon: Icons.bar_chart_rounded,
+              title: 'Usage Access',
+              subtitle: 'Measures real screen time accurately.',
+              granted: permissions.usageAccessGranted,
+              isNative: isNative,
+              onTap: () => widget.controller
+                  .requestNativePermission(BlockerPermissionKind.usage),
+            ),
+          ],
         ],
       ),
     );

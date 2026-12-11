@@ -161,6 +161,19 @@ class NativeBlockerBridge {
     }
   }
 
+  Future<bool> openIosFamilyActivityPicker() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return false;
+    }
+    try {
+      final ok =
+          await channel.invokeMethod<bool>('openIosFamilyActivityPicker');
+      return ok ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   void setHomePressedHandler(VoidCallback? onHomePressed) {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     if (onHomePressed == null) {
@@ -228,7 +241,8 @@ class NativeBlockerBridge {
     if (kIsWeb) {
       return web_storage.loadWebPersistedRules();
     }
-    if (defaultTargetPlatform != TargetPlatform.android) {
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
       return null;
     }
     try {

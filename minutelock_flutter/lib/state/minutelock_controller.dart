@@ -884,6 +884,9 @@ class MinuteLockController extends ChangeNotifier {
     return ok;
   }
 
+  Future<bool> openIosFamilyActivityPicker() =>
+      _bridge.openIosFamilyActivityPicker();
+
   void _onTick() {
     final prevMinute = _now.minute;
     final prevHour = _now.hour;

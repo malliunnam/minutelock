@@ -244,12 +244,18 @@ class InsightsScreen extends StatelessWidget {
                 icon: Icons.apple_rounded,
                 name: 'iOS FamilyControls / ManagedSettings',
                 status: permissions.screenTimeAuthorized
-                    ? 'Authorized'
-                    : 'Template Ready',
+                    ? 'Authorized (Pick Apps)'
+                    : 'Setup Ready',
                 granted: permissions.screenTimeAuthorized,
                 onTap: permissions.isNativeBridgeAvailable
-                    ? () => controller.requestNativePermission(
-                        BlockerPermissionKind.screentime)
+                    ? () {
+                        if (permissions.screenTimeAuthorized) {
+                          controller.openIosFamilyActivityPicker();
+                        } else {
+                          controller.requestNativePermission(
+                              BlockerPermissionKind.screentime);
+                        }
+                      }
                     : null,
               ),
             ],
