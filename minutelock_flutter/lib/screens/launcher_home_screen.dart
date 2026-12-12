@@ -745,12 +745,12 @@ class LauncherHomeScreen extends StatelessWidget {
                             child: DragTarget<String>(
                               onWillAcceptWithDetails: (_) => true,
                               onAcceptWithDetails: (d) {
-                                controller.mutateCustomization((cur) {
-                                  final nextSlots =
-                                      Map<String, int>.from(cur.homeSlots);
-                                  nextSlots[d.data] = visibleApps.length;
-                                  return cur.copyWith(homeSlots: nextSlots);
-                                });
+                                if (visibleApps.isNotEmpty) {
+                                  controller.reorderHomeApps(
+                                    d.data,
+                                    visibleApps.last.packageNameAndroid,
+                                  );
+                                }
                               },
                               builder: (ctx, cand, _) => cand.isEmpty
                                   ? const SizedBox.shrink()
@@ -1161,6 +1161,16 @@ class LauncherHomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.edit_rounded, color: AppColors.emerald),
+              title: const Text('Edit Home Layout (Drag / Folder)'),
+              subtitle: const Text('Drag icons to create folders or rearrange'),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                controller.setEditHomeMode(true);
+              },
+            ),
             if (isAlwaysAllowed)
               const ListTile(
                 contentPadding: EdgeInsets.zero,
