@@ -187,6 +187,7 @@ class AppDrawerScreen extends StatefulWidget {
 class _AppDrawerScreenState extends State<AppDrawerScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _gridScrollController = ScrollController();
+  final PageController _drawerPageController = PageController();
   String _query = '';
   _DrawerFilter _filter = _DrawerFilter.all;
   String? _activeIndexLetter;
@@ -197,6 +198,7 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
   void dispose() {
     _searchController.dispose();
     _gridScrollController.dispose();
+    _drawerPageController.dispose();
     super.dispose();
   }
 
@@ -435,6 +437,16 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                                     FocusManager.instance.primaryFocus
                                         ?.unfocus();
                                     setState(() => _filter = entry.$1);
+                                    if (_drawerPageController.hasClients) {
+                                      _drawerPageController.animateToPage(
+                                        entry.$1 == _DrawerFilter.library
+                                            ? 1
+                                            : 0,
+                                        duration:
+                                            const Duration(milliseconds: 240),
+                                        curve: Curves.easeOutCubic,
+                                      );
+                                    }
                                   },
                                 ),
                               ),
@@ -466,15 +478,28 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                       ),
                     ),
                   )
-                : (showLibrary || _filter == _DrawerFilter.library)
-                    ? Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.sm),
-                        child: IosAppLibraryGrid(
-                          controller: controller,
-                          apps: filtered,
-                        ),
-                      )
-                    : Stack(
+                : PageView(
+                    controller: _drawerPageController,
+                    onPageChanged: (page) {
+                      setState(() {
+                        _filter = page == 1
+                            ? _DrawerFilter.library
+                            : (_filter == _DrawerFilter.library
+                                ? _DrawerFilter.all
+                                : _filter);
+                      });
+                    },
+                    children: [
+                      showLibrary
+                          ? Padding(
+                              padding:
+                                  const EdgeInsets.only(right: AppSpacing.sm),
+                              child: IosAppLibraryGrid(
+                                controller: controller,
+                                apps: filtered,
+                              ),
+                            )
+                          : Stack(
                         children: [
                           Row(
                             children: [
@@ -612,6 +637,15 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                             ),
                         ],
                       ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.sm),
+                        child: IosAppLibraryGrid(
+                          controller: controller,
+                          apps: filtered,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
