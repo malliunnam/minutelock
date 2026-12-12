@@ -11,7 +11,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/lock_duration_sheet.dart';
 import '../widgets/tactile_app_tile.dart';
 
-enum _DrawerFilter { all, guarded, locked }
+enum _DrawerFilter { all, guarded, locked, library }
 
 /// Full-page iOS App Library screen shown when swiping left from Home (Page 2).
 class IosAppLibraryPage extends StatelessWidget {
@@ -422,6 +422,7 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                               (_DrawerFilter.all, 'All'),
                               (_DrawerFilter.guarded, 'Guarded'),
                               (_DrawerFilter.locked, 'Locked'),
+                              (_DrawerFilter.library, 'Categories'),
                             ])
                               Padding(
                                 padding: EdgeInsets.only(
@@ -465,7 +466,7 @@ class _AppDrawerScreenState extends State<AppDrawerScreen> {
                       ),
                     ),
                   )
-                : showLibrary
+                : (showLibrary || _filter == _DrawerFilter.library)
                     ? Padding(
                         padding: const EdgeInsets.only(right: AppSpacing.sm),
                         child: IosAppLibraryGrid(
