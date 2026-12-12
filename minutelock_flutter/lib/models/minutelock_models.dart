@@ -153,6 +153,8 @@ class LauncherCustomization {
     this.glassIntensity = 1.0,
     this.dockPackages = defaultDockPackages,
     this.klotskiSpans = const {},
+    this.homeSlots = const {},
+    this.homeFolders = const {},
   });
 
   static const List<String> defaultDockPackages = [
@@ -177,6 +179,8 @@ class LauncherCustomization {
   final double glassIntensity;
   final List<String> dockPackages;
   final Map<String, String> klotskiSpans;
+  final Map<String, int> homeSlots;
+  final Map<String, List<String>> homeFolders;
 
   String klotskiSpanFor(String pkg) => klotskiSpans[pkg] ?? '1x1';
 
@@ -196,6 +200,8 @@ class LauncherCustomization {
     double? glassIntensity,
     List<String>? dockPackages,
     Map<String, String>? klotskiSpans,
+    Map<String, int>? homeSlots,
+    Map<String, List<String>>? homeFolders,
   }) {
     return LauncherCustomization(
       gridColumns: (gridColumns ?? this.gridColumns).clamp(3, 5),
@@ -213,6 +219,8 @@ class LauncherCustomization {
       glassIntensity: (glassIntensity ?? this.glassIntensity).clamp(0.6, 1.5),
       dockPackages: dockPackages ?? this.dockPackages,
       klotskiSpans: klotskiSpans ?? this.klotskiSpans,
+      homeSlots: homeSlots ?? this.homeSlots,
+      homeFolders: homeFolders ?? this.homeFolders,
     );
   }
 
@@ -232,6 +240,8 @@ class LauncherCustomization {
         'glassIntensity': glassIntensity,
         'dockPackages': dockPackages,
         'klotskiSpans': klotskiSpans,
+        'homeSlots': homeSlots,
+        'homeFolders': homeFolders,
       };
 
   factory LauncherCustomization.fromJson(Map<dynamic, dynamic> json) {
@@ -290,6 +300,19 @@ class LauncherCustomization {
       klotskiSpans: json['klotskiSpans'] is Map
           ? (json['klotskiSpans'] as Map).map(
               (k, v) => MapEntry(k.toString(), v.toString()),
+            )
+          : const {},
+      homeSlots: json['homeSlots'] is Map
+          ? (json['homeSlots'] as Map).map(
+              (k, v) => MapEntry(k.toString(), (v as num).toInt()),
+            )
+          : const {},
+      homeFolders: json['homeFolders'] is Map
+          ? (json['homeFolders'] as Map).map(
+              (k, v) => MapEntry(
+                k.toString(),
+                (v as List).map((e) => e.toString()).toList(),
+              ),
             )
           : const {},
     );

@@ -604,9 +604,29 @@ class LauncherHomeScreen extends StatelessWidget {
                                     iconSize: effectiveIconSize,
                                     isEditMode: isEditMode,
                                     jiggleEven: index.isEven,
-                                    onAcceptDrop: (draggedPkg) =>
+                                    onAcceptDrop: (draggedPkg) {
+                                      if (draggedPkg == app.packageNameAndroid) {
+                                        return;
+                                      }
+                                      if (!isEditMode) {
                                         controller.reorderHomeApps(draggedPkg,
-                                            app.packageNameAndroid),
+                                            app.packageNameAndroid);
+                                        return;
+                                      }
+                                      controller.mutateCustomization((cur) {
+                                        final nextFolders =
+                                            Map<String, List<String>>.from(
+                                                cur.homeFolders);
+                                        final folderId =
+                                            'folder_${DateTime.now().millisecondsSinceEpoch}';
+                                        nextFolders[folderId] = [
+                                          app.packageNameAndroid,
+                                          draggedPkg,
+                                        ];
+                                        return cur.copyWith(
+                                            homeFolders: nextFolders);
+                                      });
+                                    },
                                     onLongPressMenu: () =>
                                         _showAppOptionsSheet(
                                       context,
@@ -622,6 +642,137 @@ class LauncherHomeScreen extends StatelessWidget {
                                 );
                               },
                             ),
+                          for (final entry in cfg.homeFolders.entries)
+                            SizedBox(
+                              width: cellW,
+                              height: baseCellH,
+                              child: DragTarget<String>(
+                                onWillAcceptWithDetails: (d) =>
+                                    !entry.value.contains(d.data),
+                                onAcceptWithDetails: (d) {
+                                  controller.mutateCustomization((cur) {
+                                    final nextFolders =
+                                        Map<String, List<String>>.from(
+                                            cur.homeFolders);
+                                    final list = List<String>.from(
+                                        nextFolders[entry.key] ?? const []);
+                                    if (!list.contains(d.data)) {
+                                      list.add(d.data);
+                                    }
+                                    nextFolders[entry.key] = list;
+                                    return cur.copyWith(
+                                        homeFolders: nextFolders);
+                                  });
+                                },
+                                builder: (ctx, cand, _) => GestureDetector(
+                                  onTap: () => _showHomeFolderDialog(
+                                    context,
+                                    folderId: entry.key,
+                                    packages: entry.value,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      LiquidGlassSurface(
+                                        width: cfg.iconSize.px,
+                                        height: cfg.iconSize.px,
+                                        borderRadius: 16,
+                                        enableBlur: false,
+                                        padding: const EdgeInsets.all(6),
+                                        baseOpacity:
+                                            cand.isNotEmpty ? 0.28 : 0.14,
+                                        highlightOpacity: 0.44,
+                                        accentGlowColor: AppColors.emerald,
+                                        child: Wrap(
+                                          spacing: 3,
+                                          runSpacing: 3,
+                                          children: [
+                                            for (final pkg
+                                                in entry.value.take(4))
+                                              Container(
+                                                width:
+                                                    (cfg.iconSize.px - 18) / 2,
+                                                height:
+                                                    (cfg.iconSize.px - 18) / 2,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.22),
+                                                  borderRadius:
+                                                      BorderRadius.circular(5),
+                                                ),
+                                                alignment: Alignment.center,
+                                                child: Text(
+                                                  (controller.installedApps
+                                                              .where((a) =>
+                                                                  a.packageNameAndroid ==
+                                                                  pkg)
+                                                              .map((a) => a.name)
+                                                              .firstOrNull ??
+                                                          'A')
+                                                      .substring(0, 1)
+                                                      .toUpperCase(),
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (cfg.showHomeLabels) ...[
+                                        const SizedBox(height: 4),
+                                        const Text(
+                                          'Folder',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          SizedBox(
+                            width: cellW,
+                            height: baseCellH,
+                            child: DragTarget<String>(
+                              onWillAcceptWithDetails: (_) => true,
+                              onAcceptWithDetails: (d) {
+                                controller.mutateCustomization((cur) {
+                                  final nextSlots =
+                                      Map<String, int>.from(cur.homeSlots);
+                                  nextSlots[d.data] = visibleApps.length;
+                                  return cur.copyWith(homeSlots: nextSlots);
+                                });
+                              },
+                              builder: (ctx, cand, _) => cand.isEmpty
+                                  ? const SizedBox.shrink()
+                                  : Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: AppColors.emerald
+                                              .withValues(alpha: 0.7),
+                                        ),
+                                        color: AppColors.emerald
+                                            .withValues(alpha: 0.12),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: const Icon(
+                                        Icons.add_rounded,
+                                        color: AppColors.emerald,
+                                        size: 20,
+                                      ),
+                                    ),
+                            ),
+                          ),
                         ],
                       );
                     },
@@ -856,6 +1007,84 @@ class LauncherHomeScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  void _showHomeFolderDialog(
+    BuildContext context, {
+    required String folderId,
+    required List<String> packages,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0E1424),
+        title: const Text(
+          'Folder',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+        ),
+        content: Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final pkg in packages)
+              Builder(builder: (context) {
+                final app = controller.installedApps
+                    .where((a) => a.packageNameAndroid == pkg)
+                    .firstOrNull;
+                if (app == null) return const SizedBox.shrink();
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.launchFromLauncher(app);
+                  },
+                  child: SizedBox(
+                    width: 64,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppBadge(
+                          appName: app.name,
+                          packageName: app.packageNameAndroid,
+                          iconBytes: app.iconBytes,
+                          size: 44,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          app.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              controller.mutateCustomization((cur) {
+                final nextFolders =
+                    Map<String, List<String>>.from(cur.homeFolders);
+                nextFolders.remove(folderId);
+                return cur.copyWith(homeFolders: nextFolders);
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text('Ungroup'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 
