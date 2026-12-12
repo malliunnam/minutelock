@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/minutelock_models.dart';
+import '../services/native_blocker_bridge.dart';
 import '../services/budget_engine.dart';
 import '../state/minutelock_controller.dart';
 import '../theme/app_theme.dart';
@@ -79,6 +80,11 @@ class LauncherHomeScreen extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onLongPress: onOpenWallpaperPicker,
+      onVerticalDragEnd: (details) {
+        if ((details.primaryVelocity ?? 0) > 420) {
+          NativeBlockerBridge().expandNotifications();
+        }
+      },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 10),

@@ -204,6 +204,10 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
+                "expandNotifications" -> {
+                    result.success(tryExpandNotificationShade())
+                }
+
                 else -> result.notImplemented()
             }
         }
