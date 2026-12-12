@@ -381,15 +381,6 @@ class _MinuteLockAppState extends State<MinuteLockApp> {
                                                 _openZenStudio(navContext),
                                           ),
                                         ),
-                                        RepaintBoundary(
-                                          child: IosAppLibraryPage(
-                                            controller: _controller,
-                                            onBackHome: () =>
-                                                _goToHorizontalPage(1),
-                                            onOpenDrawerSearch: () =>
-                                                _goToPage(1),
-                                          ),
-                                        ),
                                       ],
                                     ),
                                     RepaintBoundary(
